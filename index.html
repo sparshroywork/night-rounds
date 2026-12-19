@@ -6,7 +6,7 @@
 <title>Night Rounds</title>
 <meta name="claude:search" content="Night Rounds is a first-person stealth horror game, with floor arrows guiding you between objectives and a ghostly old nurse as the hunter, set in a closed-down hospital at night. You sneak through dark wards with a torch, collect fuses to restore the generator and escape through the ambulance bay while a sleepwalking matron hunts you. Hide in lockers and under beds, stun her with a camera flash and watch your stamina. It plays like a hide-and-seek survival horror game in the browser, on desktop or phone.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Rubik+Wet+Paint&family=Crimson+Pro:ital@1&family=Special+Elite&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#07100d;--ink:#e9ecd9;--dim:#9fb0a2;--green:#2e4c40;--lamp:#e8e2a0;--red:#d0242b;--blue:#5fb4ff}
 *{box-sizing:border-box;min-width:0}
@@ -28,12 +28,32 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
 /* screens */
 .screen{position:absolute;inset:0;display:grid;place-items:center;padding:24px;overflow:auto}
 .screen[hidden]{display:none}
-#menu{background:linear-gradient(90deg,rgba(4,9,7,.92) 0 38%,rgba(4,9,7,.35) 70%,rgba(4,9,7,.1));place-items:center start;padding:clamp(20px,6vw,80px)}
-#menu .box{max-width:480px}
 .eyebrow{font:15px 'Special Elite',monospace;color:var(--lamp);opacity:.85}
-h1{font:400 clamp(52px,11vw,104px)/.9 'Special Elite',monospace;margin:8px 0 14px;color:var(--ink);text-shadow:0 0 24px rgba(232,226,160,.25)}
-h1 span{display:block;color:var(--red);font-size:.42em;line-height:1.2;margin-top:6px}
-#menu p{color:var(--dim);margin:0 0 24px;max-width:40ch}
+#menu{display:block;padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(3,6,6,.97) 0,rgba(3,6,6,.88) 28%,rgba(3,6,6,.35) 52%,transparent 70%),linear-gradient(0deg,rgba(3,6,6,.8),transparent 22%,transparent 85%,rgba(3,6,6,.6))}
+.topbar{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px clamp(14px,3vw,28px)}
+.clockTag{font:600 13px Archivo,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.clockTag b{color:var(--red);animation:blink 1.4s steps(2) infinite}@keyframes blink{50%{opacity:0}}
+.tools{display:flex;gap:10px}
+.ico{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;height:44px;padding:0 11px;border:1px solid rgba(232,226,160,.18);border-radius:10px;background:rgba(8,14,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--ink);font:600 12px Archivo,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.ico:hover{border-color:rgba(232,226,160,.5)}
+.ico svg,.fsBtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.fsBtn .exit,.fs .fsBtn .enter{display:none}.fs .fsBtn .exit{display:inline}
+.hero{position:absolute;left:clamp(16px,7vw,120px);top:50%;transform:translateY(-50%);width:min(540px,calc(100% - 32px));text-align:center}
+h1{margin:0;line-height:.82}
+h1 .t1{display:block;font:400 clamp(72px,13vw,168px)/.86 Anton,Impact,sans-serif;letter-spacing:.03em;text-transform:uppercase;color:#ecebdf;text-shadow:0 4px 30px rgba(0,0,0,.8);-webkit-mask-image:var(--grunge);mask-image:var(--grunge);-webkit-mask-size:220px;mask-size:220px}
+h1 .t2{display:block;font:400 clamp(60px,11vw,140px)/.9 'Rubik Wet Paint',Impact,sans-serif;color:#d3222a;margin-top:-.08em;transform:rotate(-3deg);text-shadow:0 0 36px rgba(211,34,42,.45)}
+.tag{display:flex;align-items:center;gap:14px;justify-content:center;margin:18px 0 26px;font:italic 400 clamp(19px,2.2vw,24px) 'Crimson Pro',Georgia,serif;color:#e4e0cf}
+.tag::before,.tag::after{content:'';height:1px;width:clamp(24px,5vw,56px);background:rgba(211,34,42,.8)}
+.cta{display:flex;flex-direction:column;align-items:center;gap:12px}
+.brush{min-height:60px;padding:0 56px;border-radius:0;background:linear-gradient(180deg,#e02a31,#9f141a);clip-path:polygon(1% 14%,9% 2%,28% 8%,52% 0,77% 6%,99% 1%,97% 42%,100% 78%,93% 100%,70% 93%,46% 100%,21% 94%,3% 99%,0 56%);text-transform:uppercase;letter-spacing:.16em;font-size:16px;box-shadow:none}
+.brush:hover{background:linear-gradient(180deg,#f0353c,#b0161d)}
+.cta .link.alt{font:600 12px Archivo,sans-serif;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--dim)}
+.blurb{margin:26px auto 0;max-width:40ch;color:var(--dim);font-size:15px}
+.foot{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px clamp(14px,3vw,28px);font:600 11.5px Archivo,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.foot span{display:inline-flex;align-items:center;gap:8px}.foot svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+@media(max-width:760px) and (orientation:portrait){#menu{background:linear-gradient(0deg,rgba(3,6,6,.96) 0,rgba(3,6,6,.75) 45%,rgba(3,6,6,.15) 75%,rgba(3,6,6,.5))}.hero{left:50%;top:auto;bottom:64px;transform:translateX(-50%)}.ico span{display:none}.clockTag{font-size:11px}.foot span:nth-child(2){display:none}.blurb{display:none}.tag{margin:12px 0 18px}}
+@media(max-width:900px){.ico span{display:none}}
+@media(max-height:560px){.hero{top:52%;width:min(420px,50%)}.foot span:nth-child(2){display:none}.topbar{padding-block:10px}h1 .t1{font-size:clamp(56px,16vh,120px)}h1 .t2{font-size:clamp(48px,14vh,100px)}.tag{margin:8px 0 14px}.blurb{display:none}.brush{min-height:50px}.foot{padding-block:8px}}
 .primary{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 30px;border:0;border-radius:4px;background:var(--red);color:#fff;font-weight:800;font-size:17px;letter-spacing:.02em;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 10px 30px rgba(208,36,43,.35)}
 .primary:hover{background:#e3323a}
 .link{background:none;border:0;color:var(--dim);min-height:44px;padding:0 12px;text-decoration:underline;text-underline-offset:4px}
@@ -92,8 +112,9 @@ label.br input{flex:1;accent-color:var(--lamp);height:44px}
 #toast strong{display:block;font:400 clamp(22px,4vw,32px) 'Special Elite',monospace;color:var(--lamp)}
 #toast span{color:var(--dim)}
 #muteBtn{position:absolute;right:68px;top:56px;width:44px;height:44px;border:1px solid #2a3d35;border-radius:50%;background:rgba(5,10,8,.6);pointer-events:auto;display:grid;place-items:center;padding:0}
-#muteBtn svg,#menuMute svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#menuMute{display:inline-flex;align-items:center;gap:6px}
+#muteBtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#hudFs{position:absolute;right:120px;top:56px;width:44px;height:44px;border:1px solid #2a3d35;border-radius:50%;background:rgba(5,10,8,.6);pointer-events:auto;display:grid;place-items:center;padding:0}
+.nofs .fsBtn{display:none!important}
 #pauseBtn{position:absolute;right:16px;top:56px;width:44px;height:44px;border:1px solid #2a3d35;border-radius:50%;background:rgba(5,10,8,.6);pointer-events:auto;font-weight:800}
 #hideHint{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);font-size:14px;color:var(--blue);opacity:0}
 
@@ -120,6 +141,7 @@ label.br input{flex:1;accent-color:var(--lamp);height:44px}
   <div id="clock"><b>●</b> <span id="time">03:12</span><br>St. Brigid's · Ward 13</div>
   <button id="muteBtn" aria-label="Mute sound" title="Mute sound (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5.5 9H2v6h3.5l5.5 5z"/><path class="on" d="M15 8.5q3 3.5 0 7M18 5.5q6 6.5 0 13"/><path class="off" d="M16 9l6 6m0-6-6 6"/></svg></button>
   <button id="pauseBtn" aria-label="Pause and map">II</button>
+  <button id="hudFs" class="fsBtn" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="exit" d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5"/></svg></button>
   <div id="aim"></div>
   <div id="prompt"></div>
   <div id="hideHint">Hidden · H or Use to leave</div>
@@ -136,18 +158,24 @@ label.br input{flex:1;accent-color:var(--lamp);height:44px}
  </section>
 
  <section id="menu" class="screen">
-  <div class="box">
-   <div class="eyebrow">St. Brigid's Hospital · closed 1987</div>
-   <h1>Night Rounds<span>Ward 13 never closed.</span></h1>
-   <p>You took the night porter job nobody else wanted. The hospital has been shut for decades, but someone is still doing the rounds. Get the power back on and get out through the ambulance bay.</p>
-   <div class="row">
-    <button class="primary" id="play">▶ Begin shift</button>
-    <button class="link" id="cont" hidden>Continue</button>
-    <button class="link" id="helpBtn">How to play</button>
-    <button class="link" id="menuMute" aria-label="Mute sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5.5 9H2v6h3.5l5.5 5z"/><path class="on" d="M15 8.5q3 3.5 0 7M18 5.5q6 6.5 0 13"/><path class="off" d="M16 9l6 6m0-6-6 6"/></svg><span>Sound on</span></button>
+  <header class="topbar">
+   <div class="clockTag"><b>●</b> 03:12 AM · Night shift</div>
+   <div class="tools">
+    <button class="ico" id="helpBtn" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>How to play</span></button>
+    <button class="ico" id="menuMute" aria-label="Mute sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5.5 9H2v6h3.5l5.5 5z"/><path class="on" d="M15 8.5q3 3.5 0 7M18 5.5q6 6.5 0 13"/><path class="off" d="M16 9l6 6m0-6-6 6"/></svg></button>
+    <button class="ico fsBtn" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="exit" d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5"/></svg></button>
    </div>
-   <div class="small" id="best">Headphones recommended · Contains sudden scares and flashing light</div>
+  </header>
+  <div class="hero">
+   <h1><span class="t1">Night</span><span class="t2">Rounds</span></h1>
+   <p class="tag">Ward 13 never closed.</p>
+   <div class="cta">
+    <button class="primary brush" id="cont" hidden>▶&nbsp; Continue</button>
+    <button class="primary brush" id="play">▶&nbsp; Begin shift</button>
+   </div>
+   <p class="blurb" id="blurb">You took the night porter job nobody wanted. St. Brigid's has been shut since 1987, but someone is still doing the rounds.</p>
   </div>
+  <footer class="foot"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15v-3a9 9 0 0 1 18 0v3"/><rect x="3" y="13" width="4.5" height="7.5" rx="1.6"/><rect x="16.5" y="13" width="4.5" height="7.5" rx="1.6"/></svg> Headphones recommended</span><span id="best">Contains sudden scares and flashing light</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg> St. Brigid's Hospital, Ward 13</span></footer>
  </section>
 
  <section id="overlay" class="screen" hidden>
@@ -157,7 +185,7 @@ label.br input{flex:1;accent-color:var(--lamp);height:44px}
    <div id="ovBody"></div>
    <canvas id="mapCv" width="660" height="400" hidden></canvas>
    <label class="br" id="brWrap" hidden>Brightness <input type="range" id="bright" min="60" max="200" step="5" value="100"><output id="brOut">100%</output></label>
-   <div class="row"><button class="primary" id="ovGo"></button><button class="link" id="ovMenu">Main menu</button><button class="link" id="ovMute" hidden>Sound on</button></div>
+   <div class="row"><button class="primary" id="ovGo"></button><button class="ico" id="ovMenu" aria-label="Main menu" title="Main menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h5v-6h3v6h5V10"/></svg></button><button class="ico" id="ovMute" aria-label="Mute sound" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5.5 9H2v6h3.5l5.5 5z"/><path class="on" d="M15 8.5q3 3.5 0 7M18 5.5q6 6.5 0 13"/><path class="off" d="M16 9l6 6m0-6-6 6"/></svg></button><button class="ico fsBtn" id="ovFs" aria-label="Full screen" title="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="exit" d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5"/></svg></button></div>
   </div>
  </section>
 </div>
@@ -192,7 +220,8 @@ if(coarse)document.body.classList.add('coarse');
 /* grain */
 {const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d'),d=x.createImageData(160,160);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);$('grain').style.backgroundImage=`url(${c.toDataURL()})`}
 
-if(!window.THREE){$('menu').querySelector('p').textContent='The 3D engine failed to load. Check your connection and reload the page.';$('play').disabled=true}
+{const c=document.createElement('canvas');c.width=c.height=220;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,220,220);x.globalCompositeOperation='destination-out';for(let i=0;i<260;i++){x.globalAlpha=Math.random()*0.6;const r=Math.random()*1.5;x.beginPath();x.arc(Math.random()*220,Math.random()*220,r,0,7);x.fill()}x.globalAlpha=0.45;x.lineWidth=1;for(let i=0;i<6;i++){x.beginPath();const a=Math.random()*220,b=Math.random()*220;x.moveTo(a,b);x.lineTo(a+Math.random()*60-30,b+Math.random()*60-30);x.stroke()}document.documentElement.style.setProperty('--grunge',`url(${c.toDataURL()})`)}
+if(!window.THREE){$('blurb').textContent='The 3D engine failed to load. Check your connection and reload the page.';$('play').disabled=true}
 
 /* ---------- map ---------- */
 const S=2,WH=3;
@@ -248,6 +277,7 @@ function build(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x020403);scene.fog=new THREE.FogExp2(0x020403,0.07);
  camera=new THREE.PerspectiveCamera(72,1,0.05,60);camera.rotation.order='YXZ';scene.add(camera);
  G.amb=new THREE.AmbientLight(0x6f8a7c,0.11);scene.add(G.amb);
+ G.menuRed=new THREE.PointLight(0xff1a12,0,4.5,1.6);scene.add(G.menuRed);G.menuBlue=new THREE.SpotLight(0x7fb0ff,0,16,0.5,0.7,1);scene.add(G.menuBlue);scene.add(G.menuBlue.target);
  torch=new THREE.SpotLight(0xfff1cc,1.7,22,0.52,0.45,1.2);torch.position.set(0.15,-0.1,0);camera.add(torch);camera.add(torch.target);torch.target.position.set(0,0,-5);
 
  const wallT=tex(256,384,(x,w,h)=>{x.fillStyle='#8d9c86';x.fillRect(0,0,w,h);grime(x,w,h*.6,18,.12);x.fillStyle='#4f6f60';x.fillRect(0,h*.55,w,h*.45);x.strokeStyle='#3a5447';x.lineWidth=2;for(let y=h*.55;y<h;y+=24){x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke()}for(let i=0;i<w;i+=32){x.beginPath();x.moveTo(i,h*.55);x.lineTo(i,h);x.stroke()}x.fillStyle='#2b3f35';x.fillRect(0,h*.53,w,8);grime(x,w,h,10,.25);x.fillStyle='rgba(60,20,10,.35)';for(let i=0;i<6;i++)x.fillRect(rnd(0,w),rnd(h*.2,h*.5),2,rnd(20,90))});
@@ -307,6 +337,7 @@ function build(){
  clock3=new THREE.Clock();
 }
 /* Matron model: "Old lady" by CDmir (OpenGameArt, CC0), recoloured as a nurse. */
+let _glow;function glowTex(){if(_glow)return _glow;_glow=tex(64,64,(x)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.18,'rgba(255,90,70,.95)');g.addColorStop(0.5,'rgba(255,20,10,.35)');g.addColorStop(1,'rgba(255,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64)});return _glow}
 function loadNurse(){
  if(!THREE.GLTFLoader)return;
  new THREE.GLTFLoader().load('matron.json',g=>{try{
@@ -329,7 +360,11 @@ function loadNurse(){
    const cap=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.09,0.2),new THREE.MeshPhongMaterial({color:0xe8e6dc}));cap.position.set(hp.x,top-0.03,hp.z+0.01);cap.rotation.x=-0.25;
    const cross=new THREE.Mesh(new THREE.PlaneGeometry(0.07,0.07),new THREE.MeshBasicMaterial({map:tex(32,32,(x)=>{x.fillStyle='#e8e6dc';x.fillRect(0,0,32,32);x.fillStyle='#a01010';x.fillRect(12,4,8,24);x.fillRect(4,12,24,8)})}));cross.position.set(0,0.005,0.101);cap.add(cross);
    grp.add(cap);head.attach(cap)}
-  matron.clear();matron.add(grp);matron.userData={rig:true,arms,head,headBase:head&&head.quaternion.clone()};
+  const eyes=[];
+  if(head){const body=[];m.traverse(o=>{if(o.isSkinnedMesh&&/oldlady/i.test(o.name))body.push(o)});const v=new THREE.Vector3(),eyeY=1.95*0.922;
+   for(const sx of[-1,1]){let best=null;body.forEach(o=>{const pa=o.geometry.attributes.position;for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(o.matrixWorld);if(Math.abs(v.x-sx*0.034)<0.014&&Math.abs(v.y-eyeY)<0.025&&(!best||v.z>best.z))best=v.clone()}});
+    if(best){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xff2a1a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));sp.scale.set(0.07,0.07,1);sp.position.set(best.x,best.y,best.z+0.01);grp.add(sp);head.attach(sp);eyes.push(sp)}}}
+  matron.clear();matron.add(grp);matron.userData={rig:true,arms,head,eyes,headBase:head&&head.quaternion.clone()};
   console.info('Nurse model loaded',bones.length,'bones; arms',arms.length,'head',!!head);
  }catch(e){console.warn('Nurse model failed, keeping fallback',e)}},undefined,e=>console.warn('Nurse model not loaded',e))}
 function makeMatron(){
@@ -536,7 +571,7 @@ function updateMatron(dt){
 const _e=new THREE.Euler(),_q=new THREE.Quaternion();
 function animMatron(dt,spd){const t=performance.now()/1000;matron.position.set(M.x,Math.sin(t*2)*0.03,M.z);matron.rotation.y=M.face;
  const u=matron.userData;
- if(u.rig){matron.rotation.z=Math.sin(t*2.2)*(spd?0.035:0.015);
+ if(u.rig){u.eyes?.forEach(e=>e.material.opacity=mode==='menu'||M.state==='chase'||mode==='scare'?1:0.5);matron.rotation.z=Math.sin(t*2.2)*(spd?0.035:0.015);
   u.arms.forEach((o,i)=>{_e.set((M.state==='stun'?-0.9:0)+Math.sin(t*1.5+i)*0.05,0,Math.sin(t*1.1+i*2)*0.04);o.b.quaternion.copy(o.base).multiply(_q.setFromEuler(_e))});
   if(u.head){_e.set(M.state==='chase'?0.18:-0.05,Math.sin(t*0.5)*0.2,M.state==='stun'||mode==='scare'?Math.sin(t*22)*0.22:Math.sin(t*0.7)*0.18);u.head.quaternion.copy(u.headBase).multiply(_q.setFromEuler(_e))}
   return}u.arms.forEach((a,i)=>{a.rotation.x=(M.state==='stun'?-1.2:0.05)+Math.sin(t*1.5+i)*0.06;a.rotation.y=(i?-1:1)*0.08});
@@ -547,9 +582,9 @@ function animMatron(dt,spd){const t=performance.now()/1000;matron.position.set(M
 function caught(dragged){if(mode!=='play')return;mode='scare';M.state='caught';P.hidden=null;$('hud').hidden=true;$('slats').className='';$('hideHint').style.opacity=0;scareT=0;sfx.scare();shake=1.2;
  const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);if(dragged){camera.position.y=1.6}
  M.x=P.x+fx*0.62;M.z=P.z+fz*0.62;M.face=Math.atan2(-fx,-fz);P.pitch=0.12;P.torch=true;
- st.deaths=(st.deaths||0)+1;
+ st.deaths=(st.deaths||0)+1;st.over=true;
  setTimeout(()=>{endPanel('lose',dragged)},1800)}
-function win(){mode='won';sfx.win();const t=st.t;let best=null;try{best=+localStorage.getItem('nr-best')||null;if(!best||t<best){localStorage.setItem('nr-best',t);best=t}}catch(e){}
+function win(){mode='won';st.over=true;sfx.win();const t=st.t;let best=null;try{best=+localStorage.getItem('nr-best')||null;if(!best||t<best){localStorage.setItem('nr-best',t);best=t}}catch(e){}
  st.phase=5;endPanel('win',best)}
 const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 function endPanel(kind,extra){mode='over';unlock();$('hud').hidden=true;$('scare').style.opacity=0;
@@ -561,7 +596,7 @@ let ovGo=null;
 function openOverlay({eye,title,body,go,onGo,map,bright,wide}){
  $('overlay').querySelector('.panel').classList.toggle('wide',!!wide);
  $('ovEye').textContent=eye||'';$('ovTitle').textContent=title;$('ovBody').innerHTML=body||'';$('ovGo').textContent=go;ovGo=onGo;
- $('mapCv').hidden=!map;$('brWrap').hidden=!bright;$('ovMute').hidden=!bright;if(map)drawMap();$('overlay').hidden=false;$('ovGo').focus()}
+ $('mapCv').hidden=!map;$('brWrap').hidden=!bright;$('ovMute').hidden=!bright;$('ovFs').hidden=!bright;if(map)drawMap();$('overlay').hidden=false;$('ovGo').focus()}
 $('ovGo').onclick=()=>{$('overlay').hidden=true;ovGo&&ovGo()};
 $('ovMenu').onclick=()=>{$('overlay').hidden=true;toMenu()};
 function drawMap(){const c=$('mapCv'),x=c.getContext('2d'),s=20;x.clearRect(0,0,c.width,c.height);
@@ -578,21 +613,27 @@ try{const v=+localStorage.getItem('nr-bright');if(v){$('bright').value=v;$('brig
 
 /* ---------- flow ---------- */
 let built=false,saved=null;
-function ensure(){if(built)return true;try{build();built=true;resize();return true}catch(e){$('menu').querySelector('p').textContent='WebGL could not start in this browser, so the game cannot run here.';return false}}
+function ensure(){if(built)return true;try{build();built=true;resize();return true}catch(e){$('blurb').textContent='WebGL could not start in this browser, so the game cannot run here.';return false}}
 function startGame(save){if(!ensure())return;audioInit();A.ctx?.resume();resetWorld(save);$('menu').hidden=true;
  if(!save&&!sessionSeen){sessionSeen=true;openOverlay({eye:'03:12 · Ward 13',title:'Your first night',body:document.getElementById('tplHelp').innerHTML,go:'Start the shift',onGo:begin,wide:true});return}
  begin()}
 let sessionSeen=false;
 function begin(){mode='play';$('hud').hidden=false;lock();updHud();setTimeout(()=>say('Somewhere down the corridor, someone is humming.',3.5),800)}
-function toMenu(){mode='menu';unlock();$('hud').hidden=true;$('menu').hidden=false;$('cont').hidden=!(st&&st.phase<5&&st.phase>0);showBest()}
-function showBest(){try{const b=+localStorage.getItem('nr-best');if(b)$('best').textContent=`Best escape ${fmt(b)} · Headphones recommended · Contains sudden scares and flashing light`}catch(e){}}
+function canResume(){return st?!st.over&&st.phase<5:!!saved}
+function menuButtons(){const can=canResume();$('cont').hidden=!can;const p=$('play');p.className=can?'link alt':'primary brush';p.innerHTML=can?'New game':'▶&nbsp; Begin shift'}
+function toMenu(){mode='menu';unlock();$('hud').hidden=true;$('menu').hidden=false;menuButtons();showBest()}
+function showBest(){try{const b=+localStorage.getItem('nr-best');if(b)$('best').textContent=`Best escape ${fmt(b)} · Sudden scares and flashing light`}catch(e){}}
 $('play').onclick=()=>startGame(null);
-$('cont').onclick=()=>{if(!ensure())return;audioInit();A.ctx?.resume();$('menu').hidden=true;if(st&&mode==='menu'&&st.phase>0&&st.phase<5){begin()}else{sessionSeen=true;startGame(saved)}};
+$('cont').onclick=()=>{if(!ensure())return;audioInit();A.ctx?.resume();$('menu').hidden=true;if(st&&mode==='menu'&&canResume()){begin()}else{sessionSeen=true;startGame(saved)}};
 $('helpBtn').onclick=()=>{openOverlay({eye:'Night porter handbook',title:'How to survive the shift',body:document.getElementById('tplHelp').innerHTML,go:'Got it',onGo:()=>{$('menu').hidden=false},wide:true});$('menu').hidden=true};
 $('pauseBtn').onclick=pause;
 let muted=false;try{muted=localStorage.getItem('nr-muted')==='1'}catch(_){}
-function showMute(){for(const b of[$('muteBtn'),$('menuMute')]){b.classList.toggle('muted',muted);b.setAttribute('aria-label',muted?'Unmute sound':'Mute sound');b.title=(muted?'Unmute':'Mute')+' sound (M)'}$('menuMute').querySelector('span').textContent=muted?'Sound off':'Sound on';$('ovMute').textContent=muted?'Sound off (M)':'Sound on (M)'}
+function showMute(){for(const b of[$('muteBtn'),$('menuMute'),$('ovMute')]){b.classList.toggle('muted',muted);b.setAttribute('aria-label',muted?'Unmute sound':'Mute sound');b.title=(muted?'Unmute':'Mute')+' sound (M)'}}
 function toggleMute(){muted=!muted;try{localStorage.setItem('nr-muted',muted?'1':'0')}catch(_){}if(A.master)A.master.gain.setTargetAtTime(muted?0:0.9,A.ctx.currentTime,0.03);showMute()}
+const fsOK=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);if(!fsOK)document.body.classList.add('nofs');
+function toggleFS(e){e?.stopPropagation?.();const el=document.documentElement;try{if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);r?.catch?.(()=>{})}}catch(_){}}
+for(const ev of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{const on=!!(document.fullscreenElement||document.webkitFullscreenElement);document.body.classList.toggle('fs',on);document.querySelectorAll('.fsBtn').forEach(b=>{b.setAttribute('aria-label',on?'Exit full screen':'Full screen');b.title=on?'Exit full screen':'Full screen'});setTimeout(resize,50)});
+document.querySelectorAll('.fsBtn').forEach(b=>b.onclick=toggleFS);
 $('muteBtn').onclick=e=>{e.stopPropagation();toggleMute()};$('menuMute').onclick=toggleMute;$('ovMute').onclick=toggleMute;showMute();
 
 /* ---------- input ---------- */
@@ -671,7 +712,10 @@ function frame(){requestAnimationFrame(frame);if(!built)return;const dt=Math.min
  fxA=Math.max(0,fxA-dt*2.5);$('fx').style.opacity=fxA;
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
  if(subT>0){subT-=dt;if(subT<=0)$('sub').style.opacity=0}
- if(mode==='menu'){const a=t*0.12;camera.position.set(W(10)+Math.sin(a)*0.5,1.6,W(8));camera.rotation.set(0.04,-Math.PI/2-0.32+Math.sin(a*0.7)*0.05,0);M.x=camera.position.x+6.5+Math.sin(t*0.3)*0.6;M.z=W(8)+0.4;M.face=-Math.PI/2;animMatron(dt,0);torch.intensity=1.1+Math.sin(t*9)*0.05*(Math.random()<0.03?-12:1)}
+ const inMenu=mode==='menu';G.menuRed.intensity=inMenu?1.5:0;G.menuBlue.intensity=inMenu?1.9:0;
+ if(inMenu){const a=t*0.1,wide=camera.aspect>1.15,cx=W(5),cz=W(8)-0.2;camera.position.set(cx+Math.sin(a)*0.12,1.55,cz);camera.rotation.set(0.03,-Math.PI/2+(wide?-0.06:0)+Math.sin(a*0.7)*0.015,0);
+  M.x=cx+(wide?3.3:2.4);M.z=cz+(wide?1.05:0.12);M.face=Math.atan2(cx-M.x,cz-M.z)+0.12;M.state='patrol';animMatron(dt,0);torch.intensity=0;
+  G.menuRed.position.set(M.x+0.9,1.6,M.z-0.2);G.menuBlue.position.set(M.x-1.6,2.9,M.z+0.2);G.menuBlue.target.position.set(M.x,1.5,M.z)}
  // audio
  if(A.ctx&&mode==='menu'){A.vg.gain.setTargetAtTime(0,A.ctx.currentTime,0.1);A.humG.gain.setTargetAtTime(0,A.ctx.currentTime,0.1)}
  if(A.ctx&&mode!=='menu'){setListener();const x=A.ctx,now=x.currentTime,d=Math.hypot(M.x-P.x,M.z-P.z);
@@ -688,7 +732,7 @@ function frame(){requestAnimationFrame(frame);if(!built)return;const dt=Math.min
 function snap(){if(!st||st.phase>=5||mode==='scare'||mode==='won')return{};return{save:{phase:st.phase,camera:st.camera,fuses:st.fuses,fitted:st.fitted,taken:st.taken.slice(),key:st.key,charges:st.charges,t:st.t,px:P.hidden?W(P.hidden.ex):P.x,pz:P.hidden?W(P.hidden.er):P.z,yaw:P.yaw}}}
 function saveSnap(){}
 window.claude?.hot?.snapshot?.(snap);window.__nr={P,M,get st(){return st}};
-function boot(data){saved=data?.save&&data.save.phase>0&&data.save.phase<5?data.save:null;if(saved)$('cont').hidden=false;
+function boot(data){saved=data?.save&&data.save.phase>0&&data.save.phase<5?data.save:null;menuButtons();
  showBest();if(window.THREE&&ensure())requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
