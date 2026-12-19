@@ -72,9 +72,6 @@ h1.logo{margin:0 0 4px;line-height:0}h1.logo img{display:inline-block;width:clam
 #overlay{display:block;padding:0;overflow:hidden;background:radial-gradient(ellipse at 72% 45%,rgba(14,24,20,.5),rgba(3,6,5,.93) 72%),rgba(3,6,5,.55);-webkit-backdrop-filter:blur(10px) saturate(.6);backdrop-filter:blur(10px) saturate(.6);animation:ovIn .25s ease}
 @keyframes ovIn{from{opacity:0}}
 .mono{font-family:'IBM Plex Mono',ui-monospace,Menlo,monospace}
-.rec{display:inline-flex;align-items:center;gap:10px;font:600 14px/1 'IBM Plex Mono',ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#ff4b4b}
-.rec i{width:9px;height:9px;border-radius:50%;background:#e3262d;box-shadow:0 0 10px #e3262d;animation:blink 1.4s steps(2) infinite}
-.rec span{color:var(--ink);letter-spacing:.1em}
 .sheet{position:absolute;top:calc(78px + var(--st));bottom:calc(18px + var(--sb));left:calc(var(--sl) + clamp(16px,7vw,120px));right:calc(var(--sr) + clamp(16px,7vw,120px));display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:clamp(20px,4.5vw,72px);overflow:auto;scrollbar-width:none;animation:shIn .35s cubic-bezier(.2,.7,.2,1)}
 .sheet::-webkit-scrollbar{display:none}
 @keyframes shIn{from{opacity:0;transform:translateY(12px)}}
@@ -279,6 +276,30 @@ ul.tasks{max-width:720px}.tk.opt{margin-top:10px;border-style:dashed}
 .hn b.k{display:inline-block;padding:0 6px;border:1px solid #3d544a;border-bottom-width:2px;border-radius:4px;background:#13211c;font:600 11.5px/1.5 'IBM Plex Mono',monospace}
 .hb{margin-bottom:26px}@media(max-height:620px){.hb{margin-bottom:14px}}
 @media(max-height:500px) and (orientation:landscape){ul.tasks{grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,auto);grid-auto-flow:column;max-width:none;align-items:start}.tk.opt{margin-top:0}.tk .tx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.coarse #tbtns #tUse{grid-column:1/-1;justify-self:center;width:72px;height:72px;font-size:14px}
+
+/* ---------- calm sheets: one centred column, modest type (round C) ---------- */
+.sheet{left:max(calc(var(--sl) + clamp(18px,3vw,48px)),calc(50% - var(--cw)/2));right:max(calc(var(--sr) + clamp(18px,3vw,48px)),calc(50% - var(--cw)/2));--cw:560px}
+.sheet[data-w=mid]{--cw:640px}.sheet[data-w=wide]{--cw:920px}.sheet[data-w=split]{--cw:1000px}
+.sheet .sMain{max-width:none}
+.mapBox{padding:12px;border-radius:8px}.legend{gap:6px 14px;margin-top:10px;font-size:10.5px}.legend i{width:9px;height:9px}
+@media(min-width:821px) and (min-height:621px){
+ .sheet.split{grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:clamp(28px,4vw,56px)}
+ .kick{font-size:11.5px;margin-bottom:10px}
+ #ovTitle{font-size:clamp(28px,2.6vw,38px);margin-bottom:10px}
+ .where{font-size:11.5px;margin-bottom:14px}
+ #ovBody p{font-size:15.5px;line-height:1.6}#ovBody .task{font-size:16.5px}
+ .lore{font-size:17px!important;margin-bottom:16px!important}
+ .kgrid{gap:10px 22px;margin:18px 0 22px}.kgrid div{font-size:14.5px;gap:12px}
+ .kgrid kbd{min-width:58px;height:32px;padding:0 9px;font-size:12.5px;border-bottom-width:2px;border-radius:4px}
+ .kgrid.compact div{font-size:13.5px;gap:9px}.kgrid.compact kbd{min-width:50px;height:28px;font-size:12px}
+ label.br{padding:10px 14px;margin-bottom:22px;gap:14px}label.br span{font-size:11.5px}
+ label.br input::-webkit-slider-thumb{width:18px;height:18px}
+ .acts .primary.brush{min-height:50px;min-width:210px;font-size:15px}.txtBtn{font-size:13px}
+ .stat{font-size:42px}
+ .hb{gap:12px}.hb section{padding:14px 16px 16px}.hg li,.hs li{font-size:14.5px}
+ .tk{padding:8px 10px 8px 12px}
+}
 </style>
 </head>
 <body>
@@ -298,7 +319,7 @@ ul.tasks{max-width:720px}.tk.opt{margin-top:10px;border-style:dashed}
   <button id="hudFs" class="fsBtn" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="exit" d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5"/></svg></button>
   <div id="aim"></div>
   <div id="prompt"></div>
-  <div id="hideHint">Hidden · H or Use to leave</div>
+  <div id="hideHint">Hidden · E to leave</div>
   <div id="sub"></div>
   <div id="toast"><small>Shift log</small><strong></strong><span></span></div>
   <div id="bars"><div class="bRow"><span class="bLbl">Salts</span><span class="pips" id="charges"><i></i><i></i><i></i></span></div><div class="bRow"><span class="bLbl">Stamina</span><div id="stam"><b></b></div></div><div class="bRow" id="torchSt">Torch on</div></div>
@@ -306,7 +327,7 @@ ul.tasks{max-width:720px}.tk.opt{margin-top:10px;border-style:dashed}
    <div id="stick"><b></b></div>
    <div id="tbtns">
     <button id="tSalt">Salts</button><button id="tTorch">Torch</button>
-    <button id="tHide">Hide</button><button id="tUse">Use</button>
+    <button id="tUse">Use</button>
    </div>
   </div>
  </section>
@@ -322,7 +343,7 @@ ul.tasks{max-width:720px}.tk.opt{margin-top:10px;border-style:dashed}
    <div class="credit">A game by <b>Sparsh Roy</b></div>
   </header>
   <div class="hero">
-   <h1 class="logo"><img src="assets/logo.webp" alt="Night Rounds" width="1040" height="600" draggable="false"></h1>
+   <h1 class="logo"><img src="assets/logo.webp" alt="Night Rounds" width="1040" height="548" draggable="false"></h1>
    <p class="tag">Ward 13 never closed.</p>
    <div class="cta">
     <button class="primary brush" id="cont" hidden><svg class="pi" viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1l10 6-10 6z" fill="currentColor"/></svg><span>Continue</span></button>
@@ -334,7 +355,7 @@ ul.tasks{max-width:720px}.tk.opt{margin-top:10px;border-style:dashed}
  </section>
 
  <section id="overlay" class="screen" hidden>
-  <header class="topbar"><div class="rec"><i></i>REC <span id="ovClock">00:00:00</span></div>
+  <header class="topbar"><div></div>
    <div class="tools"><button class="ico" id="ovMute" aria-label="Mute sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5.5 9H2v6h3.5l5.5 5z"/><path class="on" d="M15 8.5q3 3.5 0 7M18 5.5q6 6.5 0 13"/><path class="off" d="M16 9l6 6m0-6-6 6"/></svg></button><button class="ico fsBtn" id="ovFs" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="exit" d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5"/></svg></button></div></header>
   <button class="ico xBtn" id="ovClose" aria-label="Close" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ovTitle">
@@ -385,7 +406,7 @@ const S=2,WH=3;
 const MAP=[
 "#################################",
 "#.....#......D#.......#.........#",
-"#.B.B.#L.......B.B.B..#...k.....#",
+"#.B.B.#L.........B.B..#...k.....#",
 "#..........2..#.......#..nnn....#",
 "#.B.B.#.......#.....1.#.........#",
 "#.....#.....L.#.L.....#L........#",
@@ -613,13 +634,16 @@ function audioInit(){
   load(f).then(buf=>{const src=x.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=0.06;src.loopEnd=buf.duration-0.06;src.connect(g);src.start(0,0.06)}).catch(e=>console.warn('music',f,e))}
  A.steps=[];for(let i=1;i<=6;i++)load('step'+i+'.mp3').then(b=>A.steps.push(b)).catch(()=>{});
  // CC0 witch cackles (OpenGameArt: antumdeluge, nocturnalvanguard) and her lines, voiced with Gemini TTS (assets/voice/<kind><index>.mp3)
- A.laughs=[];for(let i=0;i<4;i++)load('laugh'+i+'.mp3').then(b=>A.laughs[i]=b).catch(()=>{});
+ A.laughs=[];for(let i=0;i<11;i++)load('laugh'+i+'.mp3').then(b=>A.laughs[i]=b).catch(()=>{});
  A.voice={};const vload=f=>fetch('assets/voice/'+f+'.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((res,rej)=>x.decodeAudioData(b,res,rej)));
  for(const k in LINES)LINES[k].forEach((_,i)=>vload(k+i).then(b=>A.voice[k+i]=b).catch(()=>{}));
 }
 /* one mouth: a new line or cackle cuts off the last one */
-function mouth(buf,gain=1){if(!A.ctx||!buf)return 0;try{A.cur&&A.cur.stop()}catch(_){}const s=A.ctx.createBufferSource(),g=A.ctx.createGain();s.buffer=buf;g.gain.value=gain;s.connect(g).connect(A.vpan);s.start();A.cur=s;A.curEnd=A.ctx.currentTime+buf.duration;s.onended=()=>{if(A.cur===s)A.cur=null};return buf.duration}
-function cackle(gain=1.1){const L=(A.laughs||[]).filter(Boolean);if(!L.length)return 0;return mouth(pick(L),gain)}
+function mouth(buf,gain=1,rate=1){if(!A.ctx||!buf)return 0;try{A.cur&&A.cur.stop()}catch(_){}const s=A.ctx.createBufferSource(),g=A.ctx.createGain();s.buffer=buf;s.playbackRate.value=rate;g.gain.value=gain;s.connect(g).connect(A.vpan);s.start();A.cur=s;A.curEnd=A.ctx.currentTime+buf.duration/rate;s.onended=()=>{if(A.cur===s)A.cur=null};return buf.duration/rate}
+// a shuffled bag of laughs: every one plays before any repeats, never the same twice in a row
+function cackle(gain=1.1){const L=(A.laughs||[]).filter(Boolean);if(!L.length)return 0;
+ if(!A.bag||!A.bag.length){A.bag=L.slice().sort(()=>Math.random()-0.5);if(A.bag[0]===A.lastLaugh&&A.bag.length>1)A.bag.push(A.bag.shift())}
+ const b=A.bag.shift();A.lastLaugh=b;return mouth(b,gain,0.93+Math.random()*0.14)}
 function busy(){return A.ctx&&A.cur&&A.ctx.currentTime<A.curEnd}
 function setListener(){if(!A.ctx)return;const L=A.ctx.listener,p=camera.position,f=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion),t=A.ctx.currentTime;
  if(L.positionX){L.positionX.setValueAtTime(p.x,t);L.positionY.setValueAtTime(p.y,t);L.positionZ.setValueAtTime(p.z,t);L.forwardX.setValueAtTime(f.x,t);L.forwardY.setValueAtTime(f.y,t);L.forwardZ.setValueAtTime(f.z,t);L.upX.setValueAtTime(0,t);L.upY.setValueAtTime(1,t);L.upZ.setValueAtTime(0,t)}else{L.setPosition(p.x,p.y,p.z);L.setOrientation(f.x,f.y,f.z,0,1,0)}
@@ -909,16 +933,16 @@ function endPanel(kind,extra){mode='over';unlock();$('hud').hidden=true;$('scare
 
 /* ---------- overlay ---------- */
 let ovGo=null,ovX=null;
-const KEYS_PLAY=()=>[['T','Torch'],['H','Hide or leave'],['WASD','Move'],['Mouse','Look'],['Shift','Sprint'],['E','Interact'],['F','Salts ×'+(st?st.salts:0)],['Tab','Task list'],['Esc','Pause & map'],['M','Mute']];
-const KEYS_TOUCH=()=>[['Stick','Move, edge to sprint'],['Drag','Look around'],['Use','Interact'],['Hide','Hide or leave'],['Torch','Torch on or off'],['Salts','Salts ×'+(st?st.salts:0)],['☰','Task list']];
-const KEYS_ALL=[['WASD','Move'],['Mouse','Look'],['Shift','Sprint'],['E','Use'],['H','Hide'],['T','Torch'],['F','Salts'],['Tab','Tasks'],['M','Mute'],['Esc','Map']];
+const KEYS_PLAY=()=>[['T','Torch'],['WASD','Move'],['Mouse','Look'],['Shift','Sprint'],['E','Use, hide or leave'],['F','Salts ×'+(st?st.salts:0)],['Tab','Task list'],['Esc','Pause & map'],['M','Mute']];
+const KEYS_TOUCH=()=>[['Stick','Move, edge to sprint'],['Drag','Look around'],['Use','Use, hide or leave'],['Torch','Torch on or off'],['Salts','Salts ×'+(st?st.salts:0)],['☰','Task list']];
+const KEYS_ALL=[['WASD','Move'],['Mouse','Look'],['Shift','Sprint'],['E','Use / hide'],['T','Torch'],['F','Salts'],['Tab','Tasks'],['M','Mute'],['Esc','Map']];
 const kgrid=(list,cls='')=>`<div class="kgrid ${cls}">${list.map(([k,t])=>`<div><kbd>${k}</kbd>${t}</div>`).join('')}</div>`;
 function openOverlay({eye,title,where,body,go,onGo,map,bright,close,menu=true}){
  $('ovEye').textContent=eye||'';$('ovTitle').textContent=title;$('ovWhere').textContent=where||'';$('ovWhere').hidden=!where;
  $('ovBody').innerHTML=body||'';$('ovBody').querySelectorAll('[data-keys]').forEach(el=>{el.outerHTML=coarse?'':kgrid(KEYS_ALL,'compact')});
  $('ovGo').innerHTML='<span>'+go+'</span>';ovGo=onGo;ovX=close||null;$('ovClose').hidden=!close;$('ovMenu').hidden=!menu;
  $('ovSide').hidden=!map;$('ovSide').closest('.sheet').classList.toggle('split',!!map);$('brWrap').hidden=!bright;
- $('ovClock').textContent=st?fmtLong(st.t):'00:00:00';if(map)drawMap();$('overlay').hidden=false;const sh=$('ovSide').closest('.sheet');sh.scrollTop=0;$('ovGo').focus({preventScroll:true})}
+ if(map)drawMap();$('overlay').hidden=false;const sh=$('ovSide').closest('.sheet');sh.dataset.w=map?'split':/class="hb"/.test(body||'')?'wide':/class="tasks"/.test(body||'')?'mid':'narrow';sh.scrollTop=0;$('ovGo').focus({preventScroll:true})}
 const fmtLong=t=>[t/3600,t/60%60,t%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':');
 $('ovGo').onclick=()=>{$('overlay').hidden=true;ovGo&&ovGo()};
 $('ovClose').onclick=()=>{$('overlay').hidden=true;ovX&&ovX()};
@@ -981,7 +1005,6 @@ function look(dx,dy){P.yaw-=dx;P.pitch=Math.max(-1.3,Math.min(1.3,P.pitch-dy));i
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.shift=true;
  if(mode==='play'){
   if(k==='e'){prompt?.act()}
-  else if(k==='h'){if(P.hidden)unhide();else if(prompt?.hide)prompt.act()}
   else if(k==='t'&&!P.hidden){P.torch=!P.torch;sfx.click();updHud()}
   else if(k==='f')useSalts();
   else if(k==='tab'){e.preventDefault();openTasks()}
@@ -1000,7 +1023,6 @@ addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifie
 addEventListener('touchend',e=>{for(const t of e.changedTouches){if(t.identifier===stick.id){stick.id=null;stick.x=stick.y=0;$('stick').firstElementChild.style.transform=''}if(lookT&&t.identifier===lookT.id)lookT=null}});
 cv.addEventListener('touchstart',e=>{const t=e.changedTouches[0];if(t.clientX>innerWidth*0.35)lookT={id:t.identifier,x:t.clientX,y:t.clientY}},{passive:true});
 $('tSalt').onclick=useSalts;$('tTorch').onclick=()=>{if(!P.hidden){P.torch=!P.torch;sfx.click();updHud()}};
-$('tHide').onclick=()=>{if(P.hidden)unhide();else if(prompt?.hide)prompt.act();else say('Find a blue-marked locker or bed first.',2)};
 $('tUse').onclick=()=>prompt?.act();
 
 /* ---------- loop ---------- */
@@ -1035,7 +1057,7 @@ function frame(){requestAnimationFrame(frame);if(!built)return;const dt=Math.min
   prompt=findTarget();
   {const tt=performance.now()/1000;drawers.forEach((d,i)=>{const sp=d.nudge;if(!sp)return;const q=Math.hypot(d.fx-P.x,d.fz-P.z);const on=mode==='play'&&!P.hidden&&!st.searched.includes(i)&&q<5.5&&!(prompt&&prompt.drawer===i);
    const a=on?Math.min(1,(5.5-q)/1.5)*(0.82+0.18*Math.sin(tt*3+i)):0;sp.material.opacity+=(a-sp.material.opacity)*0.25;sp.visible=sp.material.opacity>0.02;sp.position.y+=Math.sin(tt*2+i)*0.0008})}
-const pe=$('prompt');if(prompt){pe.textContent=(coarse?'':(prompt.hide?'E / H · ':'E · '))+prompt.label;pe.classList.add('on')}else pe.classList.remove('on');
+const pe=$('prompt');if(prompt){pe.textContent=(coarse?'':'E · ')+prompt.label;pe.classList.add('on')}else pe.classList.remove('on');
   // hud
   $('stam').firstElementChild.style.width=(P.stam*100)+'%';$('stam').classList.toggle('low',P.stam<0.25);
   $('eye').style.opacity=M.sus>0.02||M.state==='chase'?1:0;$('eye').firstElementChild.style.width=Math.min(100,M.sus*100)+'%';
