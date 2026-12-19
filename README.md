@@ -17,7 +17,7 @@ On phones: left stick to move, drag the right side to look.
 ## Credits
 - Matron model: ["Old lady" by CDmir](https://opengameart.org/content/old-lady), CC0, recoloured as a nurse's uniform.
 - [three.js](https://threejs.org), MIT licence.
-- Wall, floor, ceiling and locker textures and the models (bed, desk, generator, lights, cabinets, wheelchairs, shelves, nightstands, trolleys, chairs, crutches, bins, boxes, extinguishers, suitcases, clocks and more): [Poly Haven](https://polyhaven.com) (CC0), resized for the web.
+- Wall, floor, ceiling and locker textures and the models (bed, desk, generator, lights, cabinets, wheelchairs, shelves, nightstands, trolleys, chairs, crutches, bins, boxes, extinguishers, suitcases, clocks, the iron gate on the matron's office, the ambulance bay roller shutter and more): [Poly Haven](https://polyhaven.com) (CC0), resized for the web.
 - Music: "Lost in a bad place" by congusbongus and "Creepy Ambient Loop" by epb9000; nurse footsteps by gboxmikefozzy. All CC0, from [OpenGameArt](https://opengameart.org).
 - Sister Agnes's cackle: ["Witch cackle" by antumdeluge](https://opengameart.org/content/witch-cackle) and ["Evil cackle laugh" 1 and 2](https://opengameart.org/content/evil-cackle-laugh-1), ["Ghostly cackle laugh 1"](https://opengameart.org/content/ghostly-cackle-laugh-1) and ["Maniacal laughter pack 1"](https://opengameart.org/content/maniacal-laughter-pack-1) by nocturnalvanguard, CC0, pitched and given reverb.
 - Sister Agnes's voice: all 46 lines generated with Google's [Gemini TTS](https://ai.google.dev/gemini-api/docs/speech-generation) (voice "Vindemiatrix", directed as a warm, eerie old woman), then trimmed and given a slight pitch drop, a tremble and an echo.
