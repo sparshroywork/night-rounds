@@ -259,13 +259,13 @@ const MAP=[
 "#.....#.....L.#.L.....#L........#",
 "###.#####.#########.#####O#######",
 "#...............................#",
-"#..P..........n.............M...#",
+"#..P..........n.................#",
 "#.............c.................#",
 "#####.#######.#######.######.####",
 "#.......#.......#......D#.......#",
 "#.L.....#..B.B..#.......#...G...#",
 "#.......#.......#...3...#.......#",
-"#.......#..B.B..#.L.....#.......#",
+"#.......#..B.B..#.L.....#.....M.#",
 "#......D#.......#......D#.....L.#",
 "####.##########.#########.#######",
 "#...............................X",
@@ -474,7 +474,7 @@ function resetWorld(save){$('scare').style.opacity=0;$('fx').style.opacity=0;fxA
  meshes.genFuses.forEach((f,i)=>f.visible=i<st.fitted);
  applyPower();
  const[pc,pr]=ents.P[0];P.x=save?.px??W(pc);P.z=save?.pz??W(pr);P.yaw=save?.yaw??-Math.PI/2;P.pitch=0;P.stam=1;P.torch=true;P.hidden=null;
- const[mc,mr]=ents.M[0];M.x=W(mc);M.z=W(mr);Object.assign(M,{state:'patrol',path:[],tgt:null,t:0,sus:0,stun:0,saw:null,check:null,calm:0});
+ const[mc,mr]=ents.M[0];M.x=W(mc);M.z=W(mr);Object.assign(M,{state:'patrol',path:[],tgt:null,t:0,sus:0,stun:0,saw:null,check:null,calm:0,grace:20,face:Math.PI});
  hides.forEach(h=>h.uses=0);lastChase=performance.now();
  $('slats').className='';updHud();
 }
@@ -565,10 +565,11 @@ function flash(){if(!st.camera||st.charges<=0||mode!=='play'){if(st.camera)sfx.d
 function updateMatron(dt){
  const dx=P.x-M.x,dz=P.z-M.z,d=Math.hypot(dx,dz);
  if(M.state==='caught')return;
+ if(M.grace>0)M.grace-=dt;
  if(M.state==='stun'){M.stun-=dt;if(M.stun<=0){M.state='investigate';goTo(P.x,P.z)}animMatron(dt,0);return}
  // perception
  let see=false;
- if(!P.hidden){
+ if(!P.hidden&&!(M.grace>12)){
   const fx=Math.sin(M.face),fz=Math.cos(M.face),dot=(dx*fx+dz*fz)/(d||1);
   const lit=G.power&&cellOf(P.z)>=7&&cellOf(P.z)<=9;
   const range=P.torch?14:lit?9:5.5;
@@ -586,7 +587,7 @@ function updateMatron(dt){
   else{M.lost+=dt;if(M.repath<=0&&M.last){goTo(M.last[0],M.last[1]);M.repath=0.5}if(M.lost>3||(!M.path.length&&M.lost>0.5)){M.state='investigate';M.t=0;M.path.length||goTo(M.last?.[0]??P.x,M.last?.[1]??P.z)}}
  }
  if(M.state==='patrol'&&!M.path.length){M.t+=dt;if(M.t>1.6){M.t=0;let c;
-   if(performance.now()-lastChase>30000&&Math.random()<0.6){const near=floorCells.filter(([c,r])=>Math.hypot(W(c)-P.x,W(r)-P.z)<12);c=pick(near.length?near:floorCells)}else c=pick(floorCells);
+   if(!(M.grace>0)&&performance.now()-lastChase>30000&&Math.random()<0.6){const near=floorCells.filter(([c,r])=>Math.hypot(W(c)-P.x,W(r)-P.z)<12);c=pick(near.length?near:floorCells)}else{const far=floorCells.filter(([c,r])=>Math.hypot(W(c)-P.x,W(r)-P.z)>(M.grace>0?18:0));c=pick(far.length?far:floorCells)}
    goTo(W(c[0]),W(c[1]))}}
  if(M.state==='investigate'&&!M.path.length){M.state='search';M.t=0}
  if(M.state==='search'){M.t+=dt;M.face+=dt*1.6*Math.sin(M.t*1.3);
@@ -755,8 +756,10 @@ function frame(){requestAnimationFrame(frame);if(!built)return;const dt=Math.min
  if(subT>0){subT-=dt;if(subT<=0)$('sub').style.opacity=0}
  const inMenu=mode==='menu';G.menuRed.intensity=inMenu?1.5:0;G.menuBlue.intensity=inMenu?1.9:0;
  if(inMenu){const a=t*0.1,wide=camera.aspect>1.15,cx=W(5),cz=W(8)-0.2;camera.position.set(cx+Math.sin(a)*0.12,1.55,cz);camera.rotation.set(0.03,-Math.PI/2+(wide?-0.06:0)+Math.sin(a*0.7)*0.015,0);
-  M.x=cx+(wide?3.3:2.4);M.z=cz+(wide?1.05:0.12);M.face=Math.atan2(cx-M.x,cz-M.z)+0.12;M.state='patrol';animMatron(dt,0);torch.intensity=0;
-  G.menuRed.position.set(M.x+0.9,1.6,M.z-0.2);G.menuBlue.position.set(M.x-1.6,2.9,M.z+0.2);G.menuBlue.target.position.set(M.x,1.5,M.z)}
+  // pose only the model for the landing scene; the real nurse (M) stays where the game put her
+  const keep={x:M.x,z:M.z,face:M.face,state:M.state},mx=cx+(wide?3.3:2.4),mz=cz+(wide?1.05:0.12);
+  M.x=mx;M.z=mz;M.face=Math.atan2(cx-mx,cz-mz)+0.12;M.state='patrol';animMatron(dt,0);Object.assign(M,keep);torch.intensity=0;
+  G.menuRed.position.set(mx+0.9,1.6,mz-0.2);G.menuBlue.position.set(mx-1.6,2.9,mz+0.2);G.menuBlue.target.position.set(mx,1.5,mz)}
  // audio
  if(A.ctx&&mode==='menu'){const now=A.ctx.currentTime;setListener();A.humG.gain.setTargetAtTime(0,now,0.1);A.v1.type='triangle';A.vf.frequency.setTargetAtTime(750,now,0.3);// slow, muffled lullaby on the landing page
   if(now>A.next){const f=A.mel[A.mi%A.mel.length];A.mi++;A.next=now+0.8;A.vg.gain.setTargetAtTime(f?0.22:0,now,0.08);if(f){A.v1.frequency.setValueAtTime(f*0.75,now);A.v2.frequency.setValueAtTime(f*0.375,now)}}}
