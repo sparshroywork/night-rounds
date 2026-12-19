@@ -7,7 +7,7 @@ A first-person stealth horror game that runs in the browser. You're the night po
 To host it elsewhere, upload the files to any static web host (itch.io, Netlify). It needs a web server, not `file://`, because it loads the matron model.
 
 ## Controls
-WASD move · Mouse look · Shift sprint · E use · H hide · T torch · F camera flash · Esc pause & map.
+WASD move · Mouse look · Shift sprint · E use · H hide · T torch · F smelling salts · Tab task list · M mute · Esc pause & map.
 On phones: left stick to move, drag the right side to look.
 
 ## Files
@@ -17,7 +17,8 @@ On phones: left stick to move, drag the right side to look.
 ## Credits
 - Matron model: ["Old lady" by CDmir](https://opengameart.org/content/old-lady), CC0, recoloured as a nurse's uniform.
 - [three.js](https://threejs.org), MIT licence.
-- Wall, floor, ceiling and locker textures and the bed, desk, generator, light and cabinet models: [Poly Haven](https://polyhaven.com) (CC0), resized for the web.
+- Wall, floor, ceiling and locker textures and the models (bed, desk, generator, lights, cabinets, wheelchairs, shelves, nightstands, trolleys, chairs, crutches, bins, boxes, extinguishers, suitcases, clocks and more): [Poly Haven](https://polyhaven.com) (CC0), resized for the web.
 - Music: "Lost in a bad place" by congusbongus and "Creepy Ambient Loop" by epb9000; nurse footsteps by gboxmikefozzy. All CC0, from [OpenGameArt](https://opengameart.org).
 - Sister Agnes's cackle: ["Witch cackle" by antumdeluge](https://opengameart.org/content/witch-cackle) and ["Evil cackle laugh" 1 and 2 by nocturnalvanguard](https://opengameart.org/content/evil-cackle-laugh-1), CC0, pitched and given reverb.
 - Sister Agnes's voice: generated with the open [Kokoro TTS](https://github.com/thewh1teagle/kokoro-onnx) model (Apache 2.0), then pitched down with a tremble and echo.
+- Title logo: made with the fonts [Anton](https://fonts.google.com/specimen/Anton) (SIL Open Font License) and [Permanent Marker](https://fonts.google.com/specimen/Permanent+Marker) (Apache 2.0).
