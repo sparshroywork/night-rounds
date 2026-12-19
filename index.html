@@ -323,18 +323,41 @@ ul.tasks{max-width:720px}.tk.opt{margin-top:10px;border-style:dashed}
 html.wrap,html.wrap body{overflow:hidden;background:#000;height:100%}html.wrap body>*:not(#sideFrame):not(script){display:none!important}
 #sideFrame{position:fixed;top:0;left:0;border:0;margin:0;padding:0;background:#000;transform-origin:0 0;display:block}
 #rotate .primary.brush{min-height:50px;font-size:14px;margin-top:6px;padding:0 30px}
+
+#sideAsk{display:none;position:fixed;inset:0;z-index:60;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 40%,#1a0c0c,#050707 75%);text-align:center;font-family:Archivo,system-ui,sans-serif}
+html.ask #sideAsk{display:grid}html.ask #game{visibility:hidden}
+#sideAsk>div{display:grid;justify-items:center;gap:12px;max-width:310px}
+#sideAsk svg{width:72px;height:72px;fill:none;stroke:#e8c25a;stroke-width:2.4;stroke-linecap:round;animation:turn 2.4s ease-in-out infinite}
+#sideAsk b{font:800 22px/1.2 Archivo,sans-serif;color:#f4f1e6}#sideAsk span{font-size:14.5px;line-height:1.45;color:#c3cbbf}#sideAsk small{font-size:12px;line-height:1.4;color:#8d9b90;margin-top:4px}
+#sideAsk .primary.brush{min-height:52px;font-size:14px;margin-top:8px;padding:0 34px}
+#sideAsk .ghost{background:none;border:0;color:#d9d4c3;font:600 13px Archivo,sans-serif;letter-spacing:.16em;text-transform:uppercase;padding:12px 18px;text-decoration:underline;text-underline-offset:5px;text-decoration-color:rgba(232,226,160,.35)}
+
+@media(orientation:landscape) and (max-width:1000px) and (max-height:600px){.credit{left:calc(clamp(14px,3vw,28px) + var(--sl));top:calc(100vh - 45px - var(--sb));top:calc(100dvh - 45px - var(--sb));transform:none;height:44px;font-size:10.5px}.tag{margin-top:20px}.credit b{font-size:22px}.foot span:first-child{visibility:hidden}}
+
+@media(max-height:400px){.tk{padding:6px 10px 6px 12px}ul.tasks{margin-bottom:12px}}
 </style>
 </head>
 <body>
+<div id="sideAsk" role="dialog" aria-label="How do you want to play?"><div><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="6" width="24" height="44" rx="5"/><path d="M29 44h6"/></svg><b>Night Rounds plays in landscape</b><span>Play sideways turns the game for you, so it works even with rotation lock on.</span><button class="primary brush" id="askSide"><span>Play sideways</span></button><button class="ghost" id="askTurn">I'll turn my phone</button><small>Hold the phone with its top to your left. You can switch back from the menu.</small></div></div>
 <script>
-/* "Play sideways": on a phone held upright with rotation locked, show the whole game in a frame turned 90 degrees.
+/* "Play sideways": on a phone held upright, show the whole game in a frame turned 90 degrees.
    Inside the frame the page sees a landscape viewport, so its layout and touch input work as in real landscape. */
-(function(){var q=new URLSearchParams(location.search);window.NR_INNER=q.has('inner');var on=false;try{on=localStorage.getItem('nr-sideways')==='1'}catch(e){}
- if(window.NR_INNER||window.top!==window||!on||!matchMedia('(pointer:coarse)').matches)return;
- window.NR_WRAP=true;document.documentElement.classList.add('wrap');
- var f=document.createElement('iframe');f.id='sideFrame';f.title='Night Rounds';f.allow='autoplay; fullscreen';f.src=location.pathname+'?inner=1';
- var fit=function(){var w=innerWidth,h=innerHeight,p=h>w;f.style.width=(p?h:w)+'px';f.style.height=(p?w:h)+'px';f.style.left=(p?w:0)+'px';f.style.transform=p?'rotate(90deg)':'none'};
- document.body.appendChild(f);fit();addEventListener('resize',fit);addEventListener('orientationchange',function(){setTimeout(fit,250)})})();
+(function(){var q=new URLSearchParams(location.search);window.NR_INNER=q.has('inner');
+ if(window.NR_INNER||window.top!==window||!matchMedia('(pointer:coarse)').matches)return;
+ var pref=null;try{pref=localStorage.getItem('nr-sideways')}catch(e){}
+ var H=document.documentElement,PORT=matchMedia('(orientation:portrait)');
+ function wrap(){window.NR_WRAP=true;H.classList.remove('ask');H.classList.add('wrap');
+  var f=document.createElement('iframe');f.id='sideFrame';f.title='Night Rounds';f.allow='autoplay; fullscreen';f.src=location.pathname+'?inner=1';
+  var fit=function(){var w=innerWidth,h=innerHeight,p=h>w;f.style.width=(p?h:w)+'px';f.style.height=(p?w:h)+'px';f.style.left=(p?w:0)+'px';f.style.transform=p?'rotate(90deg)':'none'};
+  document.body.appendChild(f);fit();addEventListener('resize',fit);addEventListener('orientationchange',function(){setTimeout(fit,250)})}
+ if(pref==='1'){wrap();return}
+ if(pref!==null||!PORT.matches)return;
+ window.NR_ASK=true;H.classList.add('ask');
+ function run(){if(!window.NR_ASK)return;window.NR_ASK=false;H.classList.remove('ask');window.NR_RUN&&window.NR_RUN()}
+ document.addEventListener('DOMContentLoaded',function(){
+  document.getElementById('askSide').onclick=function(){try{localStorage.setItem('nr-sideways','1')}catch(e){}window.NR_ASK=false;wrap()};
+  document.getElementById('askTurn').onclick=function(){try{localStorage.setItem('nr-sideways','0')}catch(e){}run()};
+  PORT.addEventListener('change',function(){if(!PORT.matches)run()})})})();
 </script>
 <div id="game">
  <canvas id="world" aria-label="Night Rounds, first-person game view"></canvas>
@@ -367,7 +390,7 @@ html.wrap,html.wrap body{overflow:hidden;background:#000;height:100%}html.wrap b
 
  <section id="menu" class="screen">
   <header class="topbar">
-   <div class="clockTag"><b>●</b> 03:12 AM · Night shift <button class="verTag" id="verBtn" title="What's new">v1.10</button></div>
+   <div class="clockTag"><b>●</b> 03:12 AM · Night shift <button class="verTag" id="verBtn" title="What's new">v1.11</button></div>
    <div class="tools">
     <button class="ico" id="uprightBtn" title="Back to upright" aria-label="Back to upright" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></button>
     <button class="ico" id="helpBtn" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>How to play</span></button>
@@ -424,7 +447,7 @@ html.wrap,html.wrap body{overflow:hidden;background:#000;height:100%}html.wrap b
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
-if(!window.NR_WRAP){
+window.NR_RUN=function(){
 const $=id=>document.getElementById(id);
 const coarse=matchMedia('(pointer:coarse)').matches;
 if(coarse)document.body.classList.add('coarse');
@@ -563,7 +586,7 @@ function build(){
      const cam=at(lx,0.66),front=at(lx,1.35),out=at(lx,2.0);
      const h={kind:'locker',c,r,ex:c+dx,er:r+dz,yaw,uses:0,hx:cam.x,hz:cam.z,hy:1.6,fx:front.x,fz:front.z,px:out.x,pz:out.z,reach:1.5,label:'Hide in locker',door:hinge,open:0,want:0,bank};
      bank.push(h);hides.push(h)}}
-   else{placeProp('old_bed_frame',g,{s:1.05});const mat=new THREE.Mesh(new THREE.BoxGeometry(0.86,0.15,1.84),mattM);mat.position.y=0.58;g.add(mat);const sh=new THREE.Mesh(new THREE.BoxGeometry(0.94,0.05,1.3),sheetM);sh.position.set(0,0.665,0.22);sh.rotation.z=0.03;g.add(sh);const p=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.12,0.32),pillowM);p.position.set(0,0.71,-0.72);p.rotation.z=-0.08;g.add(p);const mk=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.04,0.02),markM);mk.position.set(0,0.55,0.96);g.add(mk);g.userData.mark=mk;g.rotation.y=Math.round(yaw/(Math.PI/2))*(Math.PI/2)}
+   else{placeProp('old_bed_frame',g,{s:1.05});const mat=new THREE.Mesh(new THREE.BoxGeometry(0.86,0.15,1.84),mattM);mat.position.y=0.58;g.add(mat);const sh=new THREE.Mesh(new THREE.BoxGeometry(0.94,0.05,1.3),sheetM);sh.position.set(0,0.665,0.22);sh.rotation.z=0.03;g.add(sh);const p=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.12,0.32),pillowM);p.position.set(0,0.71,-0.72);p.rotation.z=-0.08;g.add(p);g.rotation.y=Math.round(yaw/(Math.PI/2))*(Math.PI/2);/* blue floor tape on the side you crawl in from */const ry=g.rotation.y,along=Math.abs(dx*Math.sin(ry)+dz*Math.cos(ry))>0.5,off=along?1.22:0.64;const mk=new THREE.Mesh((along?new THREE.BoxGeometry(0.9,0.012,0.07):new THREE.BoxGeometry(0.07,0.012,1.7)),markM);mk.position.set(W(c)+dx*off,0.008,W(r)+dz*off);mk.rotation.y=ry;scene.add(mk);g.userData.mark=mk}
    scene.add(g);regObj(c,r,g);
    if(k==='B')hides.push({kind:'bed',c,r,ex:c+dx,er:r+dz,yaw,uses:0,hx:W(c)+dx*0.1,hz:W(r)+dz*0.1,hy:0.28,fx:W(c),fz:W(r),px:W(c+dx),pz:W(r+dz),reach:2.0,label:'Hide under bed',mark:g.userData.mark});
   }
@@ -1023,7 +1046,7 @@ function openOverlay({eye,title,where,body,go,onGo,map,bright,close,menu=true}){
  $('ovGo').innerHTML='<span>'+go+'</span>';ovGo=onGo;ovX=close||null;$('ovClose').hidden=!close;$('ovMenu').hidden=!menu;
  $('ovSide').hidden=!map;$('ovSide').closest('.sheet').classList.toggle('split',!!map);$('brWrap').hidden=!bright;
  if(map)drawMap();$('overlay').hidden=false;const sh=$('ovSide').closest('.sheet');sh.dataset.w=map?'split':/class="hb"/.test(body||'')?'wide':/class="tasks"/.test(body||'')?'mid':'narrow';sh.scrollTop=0;$('ovGo').focus({preventScroll:true})}
-function goLandscape(){if(window.NR_INNER)return;try{const el=document.documentElement,o=screen.orientation;const lockIt=()=>o&&o.lock&&o.lock('landscape').catch(()=>{});
+function goLandscape(){if(window.NR_INNER){try{const d=parent.document,el=d.documentElement;if(d.fullscreenEnabled&&!d.fullscreenElement)el.requestFullscreen().catch(()=>{})}catch(_){}return}try{const el=document.documentElement,o=screen.orientation;const lockIt=()=>o&&o.lock&&o.lock('landscape').catch(()=>{});
  if(!(document.fullscreenElement||document.webkitFullscreenElement)&&(el.requestFullscreen||el.webkitRequestFullscreen)){const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:'hide'});r&&r.then?r.then(lockIt,()=>{}):lockIt()}else lockIt()}catch(e){}}
 const PORTRAIT=matchMedia('(orientation:portrait)');
 const portraitCheck=()=>{if(coarse&&PORTRAIT.matches&&mode==='play')pause()};PORTRAIT.addEventListener?PORTRAIT.addEventListener('change',portraitCheck):PORTRAIT.addListener(portraitCheck);
@@ -1062,7 +1085,7 @@ function toMenu(){document.body.classList.remove('ingame');mode='menu';hush();un
 function showBest(){try{const b=+localStorage.getItem('nr-best');if(b)$('best').textContent=`Best escape ${fmt(b)} · Sudden scares and flashing light`}catch(e){}}
 $('play').onclick=()=>startGame(null);
 $('cont').onclick=()=>{if(!ensure())return;startAudio();$('menu').hidden=true;if(st&&mode==='menu'&&canResume()){begin()}else{sessionSeen=true;startGame(saved)}};
-const VERSIONS=[['v1.10','A Play sideways button turns the game for you, so phones with rotation lock still play in landscape. Your game carries over, and the phone icon on the main menu turns it back upright.'],['v1.9','Phones play in landscape with a turn-your-phone prompt, smaller text on small screens, and no Find button for the optional salts.'],
+const VERSIONS=[['v1.11','Phones held upright are asked about Play sideways as soon as the game opens, Android gets a fullscreen button in sideways mode, the credit no longer overlaps, and bed hiding spots are marked with clean floor tape.'],['v1.10','A Play sideways button turns the game for you, so phones with rotation lock still play in landscape. Your game carries over, and the phone icon on the main menu turns it back upright.'],['v1.9','Phones play in landscape with a turn-your-phone prompt, smaller text on small screens, and no Find button for the optional salts.'],
  ['v1.8','Cleaner corner buttons, version notes, a handwritten credit, clearer drawer sounds and a nurse who chases you round the desk.'],
  ['v1.7','An iron gate on the matron\'s office, a roller shutter that grinds open for the escape, and glowing fuses and keycard resting on real furniture.'],
  ['v1.6','A new ROUNDS logo, E to hide and leave, eleven different laughs and calmer pop-ups.'],
@@ -1073,16 +1096,16 @@ const VERSIONS=[['v1.10','A Play sideways button turns the game for you, so phon
 $('verBtn').onclick=()=>{openOverlay({eye:'Night Rounds · versions',title:"What's new",body:'<ul class="vers">'+VERSIONS.map(([v,t])=>`<li><b>${v}</b><span>${t}</span></li>`).join('')+'</ul>',go:'Back',onGo:()=>{$('menu').hidden=false},close:()=>{$('menu').hidden=false},menu:false});$('menu').hidden=true};
 {const c=$('credit'),show=()=>c.classList.add('in');if(document.fonts&&document.fonts.load){Promise.race([document.fonts.load("700 25px Caveat"),new Promise(r=>setTimeout(r,2500))]).then(show,show)}else show()}
 $('sideBtn').onclick=()=>{try{const sv=canResume()&&st?snap().save:null;if(sv)sessionStorage.setItem('nr-carry',JSON.stringify(sv));localStorage.setItem('nr-sideways','1')}catch(e){}location.reload()};
-if(window.NR_INNER){document.body.classList.add('nofs','inner');const u=$('uprightBtn');u.hidden=false;u.onclick=()=>{try{localStorage.removeItem('nr-sideways');const sv=canResume()&&st?snap().save:null;if(sv)sessionStorage.setItem('nr-carry',JSON.stringify(sv))}catch(e){}window.top.location.reload()}}
+if(window.NR_INNER){document.body.classList.add('inner');const u=$('uprightBtn');u.hidden=false;u.onclick=()=>{try{localStorage.setItem('nr-sideways','0');const sv=canResume()&&st?snap().save:null;if(sv)sessionStorage.setItem('nr-carry',JSON.stringify(sv))}catch(e){}window.top.location.reload()}}
 $('helpBtn').onclick=()=>{openOverlay({eye:'Night porter handbook',title:'How to survive the shift',body:document.getElementById('tplHelp').innerHTML,go:'Got it',onGo:()=>{$('menu').hidden=false},close:()=>{$('menu').hidden=false},menu:false});$('menu').hidden=true};
 $('pauseBtn').onclick=pause;$('tasksBtn').onclick=e=>{e.stopPropagation();openTasks()};
 let muted=false;try{muted=localStorage.getItem('nr-muted')==='1'}catch(_){}
 function showMute(){const off=muted||!A.ctx||A.ctx.state!=='running';for(const b of[$('muteBtn'),$('menuMute'),$('ovMute')]){b.classList.toggle('muted',off);b.setAttribute('aria-label',off?'Unmute sound':'Mute sound');b.title=(off?'Unmute':'Mute')+' sound (M)'}}
 function startAudio(){audioInit();if(A.ctx){A.master.gain.value=muted?0:0.9;const r=A.ctx.resume();r&&r.then&&r.then(showMute);if(!A.hooked){A.hooked=1;A.ctx.onstatechange=showMute}}showMute()}
 function toggleMute(){if(!muted)hush();const live=A.ctx&&A.ctx.state==='running';muted=live?!muted:false;if(!muted){startAudio()}try{localStorage.setItem('nr-muted',muted?'1':'0')}catch(_){}if(A.master)A.master.gain.setTargetAtTime(muted?0:0.9,A.ctx.currentTime,0.03);showMute()}
-const fsOK=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);if(!fsOK)document.body.classList.add('nofs');
-function toggleFS(e){e?.stopPropagation?.();const el=document.documentElement;try{if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);r?.catch?.(()=>{})}}catch(_){}}
-for(const ev of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{const on=!!(document.fullscreenElement||document.webkitFullscreenElement);document.body.classList.toggle('fs',on);document.querySelectorAll('.fsBtn').forEach(b=>{b.setAttribute('aria-label',on?'Exit full screen':'Full screen');b.title=on?'Exit full screen':'Full screen'});setTimeout(resize,50)});
+const FSD=window.NR_INNER?parent.document:document;const fsOK=!!(FSD.fullscreenEnabled||FSD.webkitFullscreenEnabled);if(!fsOK)document.body.classList.add('nofs');
+function toggleFS(e){e?.stopPropagation?.();const el=FSD.documentElement;try{if(FSD.fullscreenElement||FSD.webkitFullscreenElement){(FSD.exitFullscreen||FSD.webkitExitFullscreen).call(FSD)}else{const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);r?.catch?.(()=>{})}}catch(_){}}
+for(const ev of['fullscreenchange','webkitfullscreenchange'])FSD.addEventListener(ev,()=>{const on=!!(FSD.fullscreenElement||FSD.webkitFullscreenElement);document.body.classList.toggle('fs',on);document.querySelectorAll('.fsBtn').forEach(b=>{b.setAttribute('aria-label',on?'Exit full screen':'Full screen');b.title=on?'Exit full screen':'Full screen'});setTimeout(resize,50)});
 document.querySelectorAll('.fsBtn').forEach(b=>b.onclick=toggleFS);
 addEventListener('pointerdown',e=>{if(!muted&&!e.target.closest('#muteBtn,#menuMute,#ovMute'))startAudio()},{capture:true});
 $('muteBtn').onclick=e=>{e.stopPropagation();toggleMute()};$('menuMute').onclick=toggleMute;$('ovMute').onclick=toggleMute;showMute();
@@ -1210,7 +1233,8 @@ window.claude?.hot?.snapshot?.(snap);window.__los=los;window.__solid=solid;windo
 function boot(data){try{const c=sessionStorage.getItem('nr-carry');if(c){sessionStorage.removeItem('nr-carry');data={save:JSON.parse(c)}}}catch(e){}saved=data?.save&&data.save.phase>0&&data.save.phase<5?data.save:null;menuButtons();
  showBest();if(window.THREE&&ensure())requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
-}
+};
+if(!window.NR_WRAP&&!window.NR_ASK)NR_RUN();
 </script>
 </body>
 </html>
