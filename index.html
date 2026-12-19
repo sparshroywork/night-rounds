@@ -319,12 +319,26 @@ ul.tasks{max-width:720px}.tk.opt{margin-top:10px;border-style:dashed}
 @media(max-height:500px){#ovTitle{font-size:22px!important}#ovBody p{font-size:13.5px}.acts .primary.brush{min-height:42px;font-size:13px}}
 @media(max-width:760px) and (orientation:portrait){.tag{font-size:17px;margin:12px 0 18px}#menu .primary.brush{min-height:50px;font-size:14px}.foot{font-size:10px}.clockTag{font-size:10px}.credit{font-size:10px}.credit b{font-size:22px}}
 @media(max-height:500px),(max-width:600px){.find span{display:none}.find{padding:0 9px}.tk .tx{min-width:0}.tk .tx b{white-space:normal;line-height:1.2}}
+
+html.wrap,html.wrap body{overflow:hidden;background:#000;height:100%}html.wrap body>*:not(#sideFrame):not(script){display:none!important}
+#sideFrame{position:fixed;top:0;left:0;border:0;margin:0;padding:0;background:#000;transform-origin:0 0;display:block}
+#rotate .primary.brush{min-height:50px;font-size:14px;margin-top:6px;padding:0 30px}
 </style>
 </head>
 <body>
+<script>
+/* "Play sideways": on a phone held upright with rotation locked, show the whole game in a frame turned 90 degrees.
+   Inside the frame the page sees a landscape viewport, so its layout and touch input work as in real landscape. */
+(function(){var q=new URLSearchParams(location.search);window.NR_INNER=q.has('inner');var on=false;try{on=localStorage.getItem('nr-sideways')==='1'}catch(e){}
+ if(window.NR_INNER||window.top!==window||!on||!matchMedia('(pointer:coarse)').matches)return;
+ window.NR_WRAP=true;document.documentElement.classList.add('wrap');
+ var f=document.createElement('iframe');f.id='sideFrame';f.title='Night Rounds';f.allow='autoplay; fullscreen';f.src=location.pathname+'?inner=1';
+ var fit=function(){var w=innerWidth,h=innerHeight,p=h>w;f.style.width=(p?h:w)+'px';f.style.height=(p?w:h)+'px';f.style.left=(p?w:0)+'px';f.style.transform=p?'rotate(90deg)':'none'};
+ document.body.appendChild(f);fit();addEventListener('resize',fit);addEventListener('orientationchange',function(){setTimeout(fit,250)})})();
+</script>
 <div id="game">
  <canvas id="world" aria-label="Night Rounds, first-person game view"></canvas>
- <div id="rotate" role="alertdialog" aria-label="Turn your phone sideways"><div><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="6" width="24" height="44" rx="5"/><path d="M29 44h6"/></svg><b>Turn your phone sideways</b><span>Night Rounds plays in landscape. Your game is paused.</span><small>On iPhone, switch off Portrait Orientation Lock in Control Centre.</small></div></div><div id="vig"></div><div id="slats"></div><div id="grain"></div><div id="fx"></div><div id="beat"></div><div id="scare"></div>
+ <div id="rotate" role="alertdialog" aria-label="Turn your phone sideways"><div><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="6" width="24" height="44" rx="5"/><path d="M29 44h6"/></svg><b>Turn your phone sideways</b><span>Night Rounds plays in landscape. Turn your phone, or tap below to turn the game instead.</span><button class="primary brush" id="sideBtn"><span>Play sideways</span></button><small>Keeps rotation lock on. Hold the phone with its top to your left.</small></div></div><div id="vig"></div><div id="slats"></div><div id="grain"></div><div id="fx"></div><div id="beat"></div><div id="scare"></div>
 
  <section id="hud" hidden>
   <div id="obj"><div class="oHead"><span class="oTag">Tasks <b id="objN">0</b><em>/6 done</em></span><span class="oPct" id="objP">Tab · task list</span></div><strong id="objT"></strong><span id="objS"></span><div class="prog" id="prog" aria-hidden="true"></div></div>
@@ -353,8 +367,9 @@ ul.tasks{max-width:720px}.tk.opt{margin-top:10px;border-style:dashed}
 
  <section id="menu" class="screen">
   <header class="topbar">
-   <div class="clockTag"><b>●</b> 03:12 AM · Night shift <button class="verTag" id="verBtn" title="What's new">v1.9</button></div>
+   <div class="clockTag"><b>●</b> 03:12 AM · Night shift <button class="verTag" id="verBtn" title="What's new">v1.10</button></div>
    <div class="tools">
+    <button class="ico" id="uprightBtn" title="Back to upright" aria-label="Back to upright" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></button>
     <button class="ico" id="helpBtn" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>How to play</span></button>
     <button class="ico" id="menuMute" aria-label="Mute sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5.5 9H2v6h3.5l5.5 5z"/><path class="on" d="M15 8.5q3 3.5 0 7M18 5.5q6 6.5 0 13"/><path class="off" d="M16 9l6 6m0-6-6 6"/></svg></button>
     <button class="ico fsBtn" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="exit" d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5"/></svg></button>
@@ -409,7 +424,7 @@ ul.tasks{max-width:720px}.tk.opt{margin-top:10px;border-style:dashed}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
-{
+if(!window.NR_WRAP){
 const $=id=>document.getElementById(id);
 const coarse=matchMedia('(pointer:coarse)').matches;
 if(coarse)document.body.classList.add('coarse');
@@ -1008,7 +1023,7 @@ function openOverlay({eye,title,where,body,go,onGo,map,bright,close,menu=true}){
  $('ovGo').innerHTML='<span>'+go+'</span>';ovGo=onGo;ovX=close||null;$('ovClose').hidden=!close;$('ovMenu').hidden=!menu;
  $('ovSide').hidden=!map;$('ovSide').closest('.sheet').classList.toggle('split',!!map);$('brWrap').hidden=!bright;
  if(map)drawMap();$('overlay').hidden=false;const sh=$('ovSide').closest('.sheet');sh.dataset.w=map?'split':/class="hb"/.test(body||'')?'wide':/class="tasks"/.test(body||'')?'mid':'narrow';sh.scrollTop=0;$('ovGo').focus({preventScroll:true})}
-function goLandscape(){try{const el=document.documentElement,o=screen.orientation;const lockIt=()=>o&&o.lock&&o.lock('landscape').catch(()=>{});
+function goLandscape(){if(window.NR_INNER)return;try{const el=document.documentElement,o=screen.orientation;const lockIt=()=>o&&o.lock&&o.lock('landscape').catch(()=>{});
  if(!(document.fullscreenElement||document.webkitFullscreenElement)&&(el.requestFullscreen||el.webkitRequestFullscreen)){const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:'hide'});r&&r.then?r.then(lockIt,()=>{}):lockIt()}else lockIt()}catch(e){}}
 const PORTRAIT=matchMedia('(orientation:portrait)');
 const portraitCheck=()=>{if(coarse&&PORTRAIT.matches&&mode==='play')pause()};PORTRAIT.addEventListener?PORTRAIT.addEventListener('change',portraitCheck):PORTRAIT.addListener(portraitCheck);
@@ -1047,7 +1062,7 @@ function toMenu(){document.body.classList.remove('ingame');mode='menu';hush();un
 function showBest(){try{const b=+localStorage.getItem('nr-best');if(b)$('best').textContent=`Best escape ${fmt(b)} · Sudden scares and flashing light`}catch(e){}}
 $('play').onclick=()=>startGame(null);
 $('cont').onclick=()=>{if(!ensure())return;startAudio();$('menu').hidden=true;if(st&&mode==='menu'&&canResume()){begin()}else{sessionSeen=true;startGame(saved)}};
-const VERSIONS=[['v1.9','Phones play in landscape with a turn-your-phone prompt, smaller text on small screens, and no Find button for the optional salts.'],
+const VERSIONS=[['v1.10','A Play sideways button turns the game for you, so phones with rotation lock still play in landscape. Your game carries over, and the phone icon on the main menu turns it back upright.'],['v1.9','Phones play in landscape with a turn-your-phone prompt, smaller text on small screens, and no Find button for the optional salts.'],
  ['v1.8','Cleaner corner buttons, version notes, a handwritten credit, clearer drawer sounds and a nurse who chases you round the desk.'],
  ['v1.7','An iron gate on the matron\'s office, a roller shutter that grinds open for the escape, and glowing fuses and keycard resting on real furniture.'],
  ['v1.6','A new ROUNDS logo, E to hide and leave, eleven different laughs and calmer pop-ups.'],
@@ -1057,6 +1072,8 @@ const VERSIONS=[['v1.9','Phones play in landscape with a turn-your-phone prompt,
  ['v1.0','The first night shift in Ward 13.']];
 $('verBtn').onclick=()=>{openOverlay({eye:'Night Rounds · versions',title:"What's new",body:'<ul class="vers">'+VERSIONS.map(([v,t])=>`<li><b>${v}</b><span>${t}</span></li>`).join('')+'</ul>',go:'Back',onGo:()=>{$('menu').hidden=false},close:()=>{$('menu').hidden=false},menu:false});$('menu').hidden=true};
 {const c=$('credit'),show=()=>c.classList.add('in');if(document.fonts&&document.fonts.load){Promise.race([document.fonts.load("700 25px Caveat"),new Promise(r=>setTimeout(r,2500))]).then(show,show)}else show()}
+$('sideBtn').onclick=()=>{try{const sv=canResume()&&st?snap().save:null;if(sv)sessionStorage.setItem('nr-carry',JSON.stringify(sv));localStorage.setItem('nr-sideways','1')}catch(e){}location.reload()};
+if(window.NR_INNER){document.body.classList.add('nofs','inner');const u=$('uprightBtn');u.hidden=false;u.onclick=()=>{try{localStorage.removeItem('nr-sideways');const sv=canResume()&&st?snap().save:null;if(sv)sessionStorage.setItem('nr-carry',JSON.stringify(sv))}catch(e){}window.top.location.reload()}}
 $('helpBtn').onclick=()=>{openOverlay({eye:'Night porter handbook',title:'How to survive the shift',body:document.getElementById('tplHelp').innerHTML,go:'Got it',onGo:()=>{$('menu').hidden=false},close:()=>{$('menu').hidden=false},menu:false});$('menu').hidden=true};
 $('pauseBtn').onclick=pause;$('tasksBtn').onclick=e=>{e.stopPropagation();openTasks()};
 let muted=false;try{muted=localStorage.getItem('nr-muted')==='1'}catch(_){}
@@ -1187,10 +1204,10 @@ const pe=$('prompt');if(prompt){pe.textContent=(coarse?'':'E · ')+prompt.label;
 }
 
 /* ---------- save across reloads ---------- */
-function snap(){if(!st||st.phase>=5||mode==='scare'||mode==='won')return{};return{save:{v:2,phase:st.phase,fuses:st.fuses,fitted:st.fitted,taken:st.taken.slice(),key:st.key,power:st.power,salts:st.salts,stash:st.stash,searched:st.searched.slice(),guide:st.guide,found:st.found,t:st.t,spots:st.spots,px:P.hidden?W(P.hidden.ex):P.x,pz:P.hidden?W(P.hidden.er):P.z,yaw:P.yaw}}}
+function snap(){if(!st||st.phase>=5||mode==='scare'||mode==='won')return{};return{save:{v:2,phase:st.phase,fuses:st.fuses,fitted:st.fitted,taken:st.taken.slice(),key:st.key,power:st.power,salts:st.salts,stash:st.stash,searched:st.searched.slice(),guide:st.guide,found:st.found,t:st.t,spots:st.spots,sv:st.sv,px:P.hidden?W(P.hidden.ex):P.x,pz:P.hidden?W(P.hidden.er):P.z,yaw:P.yaw}}}
 function saveSnap(){}
 window.claude?.hot?.snapshot?.(snap);window.__los=los;window.__solid=solid;window.__collide=collide;window.__grid=grid;window.__nr={P,M,A,G,items,hides,drawers,deco,meshes,get scene(){return scene},applyPower:()=>applyPower(),get st(){return st},get mode(){return mode}};
-function boot(data){saved=data?.save&&data.save.phase>0&&data.save.phase<5?data.save:null;menuButtons();
+function boot(data){try{const c=sessionStorage.getItem('nr-carry');if(c){sessionStorage.removeItem('nr-carry');data={save:JSON.parse(c)}}}catch(e){}saved=data?.save&&data.save.phase>0&&data.save.phase<5?data.save:null;menuButtons();
  showBest();if(window.THREE&&ensure())requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
