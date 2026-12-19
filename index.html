@@ -588,7 +588,7 @@ function audioInit(){
  A.mus={};for(const[k,f]of[['menu','music_menu.mp3'],['game','music_game.mp3']]){const g=x.createGain();g.gain.value=0;g.connect(A.master);A.mus[k]={g};
   load(f).then(buf=>{const src=x.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=0.06;src.loopEnd=buf.duration-0.06;src.connect(g);src.start(0,0.06)}).catch(e=>console.warn('music',f,e))}
  A.steps=[];for(let i=1;i<=6;i++)load('step'+i+'.mp3').then(b=>A.steps.push(b)).catch(()=>{});
- // CC0 witch cackles (OpenGameArt: antumdeluge, nocturnalvanguard) and her lines, voiced with the open Kokoro TTS model
+ // CC0 witch cackles (OpenGameArt: antumdeluge, nocturnalvanguard) and her lines, voiced with Gemini TTS (assets/voice/<kind><index>.mp3)
  A.laughs=[];for(let i=0;i<4;i++)load('laugh'+i+'.mp3').then(b=>A.laughs[i]=b).catch(()=>{});
  A.voice={};const vload=f=>fetch('assets/voice/'+f+'.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((res,rej)=>x.decodeAudioData(b,res,rej)));
  for(const k in LINES)LINES[k].forEach((_,i)=>vload(k+i).then(b=>A.voice[k+i]=b).catch(()=>{}));
@@ -664,7 +664,7 @@ function bfs(sc,sr,tc,tr){if(solid(tc,tr))return null;const key=(c,r)=>r*C+c,pre
 function goTo(x,z){const p=bfs(cellOf(M.x),cellOf(M.z),cellOf(x),cellOf(z));M.path=p?p.slice(1).map(([c,r])=>[W(c),W(r)]):[];if(M.path.length)M.path[M.path.length-1]=[x,z];else if(p&&!collide(x,z,0.2))M.path=[[x,z]];M.tgt=[x,z]}
 function nearestFloor(x,z){let b=null,bd=1e9;for(const[c,r]of floorCells){const d=(W(c)-x)**2+(W(r)-z)**2;if(d<bd){bd=d;b=[c,r]}}return b}
 function say(t,d=3){$('sub').textContent=t;$('sub').style.opacity=1;subT=d}
-/* Sister Agnes speaks: subtitles plus the browser's own speech voice, pitched down and slowed */
+/* Sister Agnes speaks: a subtitle plus her recorded line, played from where she stands */
 const LINES={
  patrol:['Lights out, children. Lights out.','Who has been out of bed?','Hush now. Sister Agnes is on her rounds.','I can smell you, dear. Soap and fear.','Time for your medicine.','Ward thirteen never sleeps.','Such a long night. Such a long, long night.','Mother always said, never leave a bed unmade.'],
  spot:['Out of bed again, are we?','There you are, dear.','No visitors after midnight.','Hold still. It is only a little pinch.','I see you, sweetheart.','Back to bed. Now.'],
