@@ -18,3 +18,4 @@ On phones: left stick to move, drag the right side to look.
 - Matron model: ["Old lady" by CDmir](https://opengameart.org/content/old-lady), CC0, recoloured as a nurse's uniform.
 - [three.js](https://threejs.org), MIT licence.
 - Wall, floor, ceiling and locker textures and the bed, desk, generator, light and cabinet models: [Poly Haven](https://polyhaven.com) (CC0), resized for the web.
+- Music: "Lost in a bad place" by congusbongus and "Creepy Ambient Loop" by epb9000; nurse footsteps by gboxmikefozzy. All CC0, from [OpenGameArt](https://opengameart.org).
