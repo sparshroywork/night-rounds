@@ -19,3 +19,5 @@ On phones: left stick to move, drag the right side to look.
 - [three.js](https://threejs.org), MIT licence.
 - Wall, floor, ceiling and locker textures and the bed, desk, generator, light and cabinet models: [Poly Haven](https://polyhaven.com) (CC0), resized for the web.
 - Music: "Lost in a bad place" by congusbongus and "Creepy Ambient Loop" by epb9000; nurse footsteps by gboxmikefozzy. All CC0, from [OpenGameArt](https://opengameart.org).
+- Sister Agnes's cackle: ["Witch cackle" by antumdeluge](https://opengameart.org/content/witch-cackle) and ["Evil cackle laugh" 1 and 2 by nocturnalvanguard](https://opengameart.org/content/evil-cackle-laugh-1), CC0, pitched and given reverb.
+- Sister Agnes's voice: generated with the open [Kokoro TTS](https://github.com/thewh1teagle/kokoro-onnx) model (Apache 2.0), then pitched down with a tremble and echo.
