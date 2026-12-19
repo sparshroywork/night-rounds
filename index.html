@@ -20,6 +20,7 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
 #grain{position:absolute;inset:-50%;pointer-events:none;opacity:.09;background-size:160px;animation:gr .4s steps(4) infinite}
 @keyframes gr{0%{transform:translate(0,0)}25%{transform:translate(-5%,3%)}50%{transform:translate(4%,-4%)}75%{transform:translate(-3%,-2%)}}
 #fx{position:absolute;inset:0;pointer-events:none;background:#fff;opacity:0}
+#beat{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(120,0,0,.35) 75%,rgba(150,0,0,.9));opacity:0;will-change:opacity}
 #scare{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,transparent 30%,rgba(160,0,0,.85));opacity:0}
 #slats{position:absolute;inset:0;pointer-events:none;display:none}
 #slats.locker{display:block;background:repeating-linear-gradient(0deg,#050807 0 26px,transparent 26px 40px),linear-gradient(90deg,#050807 0 22%,transparent 22% 78%,#050807 78%)}
@@ -157,7 +158,7 @@ label.br input{flex:1;accent-color:var(--lamp);height:44px}
 <body>
 <div id="game">
  <canvas id="world" aria-label="Night Rounds, first-person game view"></canvas>
- <div id="vig"></div><div id="slats"></div><div id="grain"></div><div id="fx"></div><div id="scare"></div>
+ <div id="vig"></div><div id="slats"></div><div id="grain"></div><div id="fx"></div><div id="beat"></div><div id="scare"></div>
 
  <section id="hud" hidden>
   <div id="obj"><small>Night shift · objective</small><strong id="objT"></strong><span id="objS"></span></div>
@@ -311,6 +312,7 @@ function build(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x020403);scene.fog=new THREE.FogExp2(0x020403,0.07);
  camera=new THREE.PerspectiveCamera(72,1,0.05,60);camera.rotation.order='YXZ';scene.add(camera);
  G.amb=new THREE.AmbientLight(0x6f8a7c,0.11);scene.add(G.amb);
+ G.mLight=new THREE.PointLight(0xff2a1a,0.7,5.5,1.6);scene.add(G.mLight);G.rim={value:0.4};G.rimC={value:new THREE.Color(0xff3020)};
  G.menuRed=new THREE.PointLight(0xff1a12,0,4.5,1.6);scene.add(G.menuRed);G.menuBlue=new THREE.SpotLight(0x7fb0ff,0,16,0.5,0.7,1);scene.add(G.menuBlue);scene.add(G.menuBlue.target);
  torch=new THREE.SpotLight(0xfff1cc,1.7,22,0.52,0.45,1.2);torch.position.set(0.15,-0.1,0);camera.add(torch);camera.add(torch.target);torch.target.position.set(0,0,-5);
 
@@ -378,7 +380,9 @@ function loadNurse(){
  GL.load('matron.json',g=>{try{
   const m=g.scene;const junk=[];m.traverse(o=>{if(o.isMesh&&!/^(hair|oldlady)/i.test(o.name))junk.push(o)});junk.forEach(o=>o.parent.remove(o));let box=new THREE.Box3().setFromObject(m);const h=box.max.y-box.min.y;const k=1.95/h;m.scale.setScalar(k);m.updateMatrixWorld(true);
   box=new THREE.Box3().setFromObject(m);m.position.set(-(box.min.x+box.max.x)/2,-box.min.y,-(box.min.z+box.max.z)/2);m.updateMatrixWorld(true);
-  const bones=[];m.traverse(o=>{if(o.isBone)bones.push(o);if(o.isMesh){o.frustumCulled=false;const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(mt=>{mt.metalness=0;mt.roughness=0.9;if(mt.color)mt.color.multiply(new THREE.Color(0.86,0.92,0.86))})}});
+  const bones=[];m.traverse(o=>{if(o.isBone)bones.push(o);if(o.isMesh){o.frustumCulled=false;const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(mt=>{mt.metalness=0;mt.roughness=0.9;
+   // red rim glow so her silhouette reads in the dark
+   mt.onBeforeCompile=sh=>{sh.uniforms.uRim=G.rim;sh.uniforms.uRimC=G.rimC;sh.fragmentShader='uniform float uRim;uniform vec3 uRimC;\n'+sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n float rimF=1.0-abs(dot(normalize(normal),normalize(vViewPosition)));gl_FragColor.rgb+=uRimC*uRim*(pow(rimF,2.0)+0.14);')};if(mt.color)mt.color.multiply(new THREE.Color(0.86,0.92,0.86))})}});
   const nm=b=>b.name.toLowerCase().replace(/[^a-z0-9]/g,' ');
   const side=b=>{const n=nm(b);return /(^|\s)(l|left)(\s|$)|left|\sl$|_l$/.test(n)||/\.l$|_l$|\bl\b/.test(b.name.toLowerCase())?1:/(^|\s)(r|right)(\s|$)|right/.test(n)||/\.r$|_r$/.test(b.name.toLowerCase())?-1:0};
   const isUpper=b=>{const n=nm(b);return /upper ?arm|upperarm|(^|\s)arm(\s|$)|arm (l|r|left|right)|^arm/.test(n)&&!/fore|lower|hand|twist/.test(n)};
@@ -389,6 +393,11 @@ function loadNurse(){
   uppers.forEach(b=>{const ch=b.children.find(x=>x.isBone);if(!ch)return;b.getWorldPosition(a);ch.getWorldPosition(c);const cur=c.clone().sub(a).normalize();const sx=Math.sign(a.x)||1;
    const tgt=new THREE.Vector3(sx*0.12,-0.12,1).normalize();const d=new THREE.Quaternion().setFromUnitVectors(cur,tgt);
    b.getWorldQuaternion(wq);b.parent.getWorldQuaternion(pq);b.quaternion.copy(pq.clone().invert().multiply(d).multiply(wq));b.updateMatrixWorld(true);arms.push({b,base:b.quaternion.clone()})});
+  // walk-cycle bones: store each bone's rest pose and model-space axes in its own frame
+  const lq=new THREE.Quaternion();const limb=n=>{const b=bones.find(x=>x.name.replace(/[^a-z0-9]/gi,'').toLowerCase()===n);if(!b)return null;b.updateMatrixWorld(true);b.getWorldQuaternion(lq);lq.invert();
+   return{b,base:b.quaternion.clone(),x:new THREE.Vector3(1,0,0).applyQuaternion(lq),y:new THREE.Vector3(0,1,0).applyQuaternion(lq),z:new THREE.Vector3(0,0,1).applyQuaternion(lq)}};
+  const gait={thL:limb('thighl'),thR:limb('thighr'),shL:limb('shinl'),shR:limb('shinr'),ftL:limb('footl'),ftR:limb('footr'),hips:limb('hips'),chest:limb('chest'),neck:limb('neck'),faL:limb('forearml'),faR:limb('forearmr')};
+  arms.forEach(a=>{const L=limb(a.b.name.replace(/[^a-z0-9]/gi,'').toLowerCase());if(L){a.x=L.x;a.y=L.y;a.z=L.z}});
   const grp=new THREE.Group();grp.add(m);
   // nurse cap
   if(head){m.updateMatrixWorld(true);const top=new THREE.Box3().setFromObject(m).max.y;const hp=head.getWorldPosition(new THREE.Vector3());
@@ -399,7 +408,7 @@ function loadNurse(){
   if(head){const body=[];m.traverse(o=>{if(o.isSkinnedMesh&&/oldlady/i.test(o.name))body.push(o)});const v=new THREE.Vector3(),eyeY=1.95*0.922;
    for(const sx of[-1,1]){let best=null;body.forEach(o=>{const pa=o.geometry.attributes.position;for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(o.matrixWorld);if(Math.abs(v.x-sx*0.034)<0.014&&Math.abs(v.y-eyeY)<0.025&&(!best||v.z>best.z))best=v.clone()}});
     if(best){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xff2a1a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));sp.scale.set(0.07,0.07,1);sp.position.set(best.x,best.y,best.z+0.01);grp.add(sp);head.attach(sp);eyes.push(sp)}}}
-  matron.clear();matron.add(grp);matron.userData={rig:true,arms,head,eyes,headBase:head&&head.quaternion.clone()};
+  matron.clear();matron.add(grp);matron.userData={rig:true,arms,head,eyes,gait,headBase:head&&head.quaternion.clone()};
   console.info('Nurse model loaded',bones.length,'bones; arms',arms.length,'head',!!head);
  }catch(e){console.warn('Nurse model failed, using fallback',e);fallback()}},undefined,e=>{console.warn('Nurse model not loaded',e);fallback()})}
 function makeMatron(){
@@ -465,7 +474,7 @@ const sfx={
 const P={x:0,z:0,yaw:0,pitch:0,stam:1,torch:true,hidden:null,bob:0,stepT:0};
 const M={x:0,z:0,face:0,state:'patrol',path:[],tgt:null,t:0,sus:0,lost:0,stun:0,saw:null,repath:0,calm:0,check:null,stepT:0};
 let st=null;// progress
-let mode='menu',keys={},prompt=null,toastT=0,subT=0,shake=0,scareT=0,fxA=0,lastChase=0,beatT=0;
+let mode='menu',keys={},prompt=null,toastT=0,subT=0,shake=0,scareT=0,fxA=0,lastChase=0,beatT=0,beatA=0;
 function fresh(){return{phase:0,camera:false,fuses:0,fitted:0,taken:[],key:false,charges:0,t:0}}
 function resetWorld(save){$('scare').style.opacity=0;$('fx').style.opacity=0;fxA=0;shake=0;
  st=save?Object.assign(fresh(),save):fresh();
@@ -598,20 +607,37 @@ function updateMatron(dt){
  // move along path
  let moving=false;
  if(M.path.length&&spd>0){const[tx,tz]=M.path[0],vx=tx-M.x,vz=tz-M.z,vd=Math.hypot(vx,vz);
-  if(vd<0.25)M.path.shift();else{const s=Math.min(vd,spd*dt);const nx=M.x+vx/vd*s,nz=M.z+vz/vd*s;if(!collide(nx,M.z,0.25))M.x=nx;if(!collide(M.x,nz,0.25))M.z=nz;moving=true;const want=Math.atan2(vx,vz);let df=want-M.face;df=Math.atan2(Math.sin(df),Math.cos(df));M.face+=df*Math.min(1,dt*7)}}
+  // round corners: skip a waypoint early when the next one is in clear reach
+  if(M.path.length>1&&vd<1.1){const[nx2,nz2]=M.path[1];let ok=true;for(let i=1;i<=6;i++){const f=i/6;if(collide(M.x+(nx2-M.x)*f,M.z+(nz2-M.z)*f,0.3)){ok=false;break}}if(ok)M.path.shift()}
+  if(vd<0.25)M.path.shift();else{M.v=(M.v||0)+(spd-(M.v||0))*Math.min(1,dt*3.2);const s=Math.min(vd,Math.max(0.3,M.v)*dt);const nx=M.x+vx/vd*s,nz=M.z+vz/vd*s;if(!collide(nx,M.z,0.25))M.x=nx;if(!collide(M.x,nz,0.25))M.z=nz;moving=true;const want=Math.atan2(vx,vz);let df=want-M.face;df=Math.atan2(Math.sin(df),Math.cos(df));M.face+=df*Math.min(1,dt*5)}}
+ if(!moving)M.v=Math.max(0,(M.v||0)-dt*4);
  if(M.state==='chase'&&see&&d<4){const want=Math.atan2(dx,dz);let df=want-M.face;df=Math.atan2(Math.sin(df),Math.cos(df));M.face+=df*Math.min(1,dt*8)}
  if(!P.hidden&&d<1.05&&los(M.x,M.z,P.x,P.z))return caught(false);
- if(moving){M.stepT-=dt*spd;if(M.stepT<=0){M.stepT=0.9;sfx.mstep()}}
- animMatron(dt,moving?spd:0);
+ animMatron(dt,moving?M.v:0);
 }
 const _e=new THREE.Euler(),_q=new THREE.Quaternion();
 const TW={next:0,end:0,h:[0,0,0],a:0};// random jerky twitches
-function animMatron(dt,spd){const t=performance.now()/1000;matron.position.set(M.x,Math.sin(t*2)*0.03,M.z);matron.rotation.y=M.face;
+const _qa=new THREE.Quaternion(),_qb=new THREE.Quaternion();
+function turn(L,ax,ay,az){if(!L)return;L.b.quaternion.copy(L.base);if(ax)L.b.quaternion.multiply(_qa.setFromAxisAngle(L.x,ax));if(ay)L.b.quaternion.multiply(_qa.setFromAxisAngle(L.y,ay));if(az)L.b.quaternion.multiply(_qa.setFromAxisAngle(L.z,az))}
+function animMatron(dt,spd){const t=performance.now()/1000;
+ // walk cycle phase advances with distance walked; a slight limp on the right leg
+ const k=Math.min(1.5,spd/1.4),prev=M.ph||0;M.ph=prev+dt*spd*3.3;M.walk=(M.walk||0)+((spd>0.05?1:0)-(M.walk||0))*Math.min(1,dt*5);const w=M.walk,ph=M.ph;
+ if(spd>0.05&&Math.floor(prev/Math.PI)!==Math.floor(M.ph/Math.PI))sfx.mstep();
+ matron.position.set(M.x,w*Math.abs(Math.cos(ph))*0.045*k+(1-w)*Math.sin(t*1.3)*0.008,M.z);matron.rotation.y=M.face;
+ if(G.mLight){G.mLight.position.set(M.x+Math.sin(M.face)*0.45,1.35,M.z+Math.cos(M.face)*0.45);const ch=M.state==='chase';G.mLight.intensity=mode==='menu'?0:(ch?1.1:0.6)*(0.85+0.15*Math.sin(t*9));
+  const dd=Math.hypot(M.x-P.x,M.z-P.z);G.rim.value=mode==='menu'?0.3:(ch?1.2:0.7)*Math.max(0.3,1-dd/32)*(0.9+0.1*Math.sin(t*6));}
  const u=matron.userData;
  if(t>TW.next){TW.end=t+rnd(0.08,0.2);TW.next=t+rnd(M.state==='chase'?0.5:1.2,M.state==='chase'?1.6:3.8);TW.h=[rnd(-0.3,0.4),rnd(-0.7,0.7),rnd(-0.6,0.6)];TW.a=rnd(-0.5,0.5)}
  const tw=t<TW.end?1:0;
- if(u.rig){u.eyes?.forEach(e=>e.material.opacity=mode==='menu'||M.state==='chase'||mode==='scare'?1:0.6);matron.rotation.z=Math.sin(t*2.2)*(spd?0.035:0.015);
-  u.arms.forEach((o,i)=>{_e.set((M.state==='stun'?-0.9:0)+Math.sin(t*1.5+i)*0.05+(tw&&i===(TW.a>0?1:0)?TW.a:0),0,Math.sin(t*1.1+i*2)*0.04);o.b.quaternion.copy(o.base).multiply(_q.setFromEuler(_e))});
+ if(u.rig){u.eyes?.forEach(e=>e.material.opacity=mode==='menu'||M.state==='chase'||mode==='scare'?1:0.6);matron.rotation.z=w*Math.sin(ph)*0.035*k+Math.sin(t*0.9)*0.008;
+  const g=u.gait;if(g){const a=0.42*k*w,sn=Math.sin(ph),cs=Math.cos(ph);
+   turn(g.thL,-sn*a,0,0);turn(g.thR,sn*a*0.8,0,0);
+   turn(g.shL,Math.max(0,Math.sin(ph-1.3))*a*1.5,0,0);turn(g.shR,Math.max(0,Math.sin(ph+Math.PI-1.3))*a*1.2,0,0);
+   turn(g.ftL,-Math.max(0,-sn)*a*0.4,0,0);turn(g.ftR,-Math.max(0,sn)*a*0.4,0,0);
+   const lean=M.state==='chase'?0.22*w:0.06*w;
+   turn(g.hips,0,sn*0.12*k*w,cs*0.04*w);turn(g.chest,lean,-sn*0.16*k*w,0);
+   turn(g.faL,0,0,0);turn(g.faR,0,0,0)}
+  u.arms.forEach((o,i)=>{_e.set((M.state==='stun'?-0.9:0)+Math.sin(t*1.5+i)*0.05+(tw&&i===(TW.a>0?1:0)?TW.a:0),0,Math.sin(t*1.1+i*2)*0.04);o.b.quaternion.copy(o.base).multiply(_q.setFromEuler(_e));if(o.x&&w>0.01){const sw=Math.sin(M.ph)*(i?1:-1)*0.22*k*w;o.b.quaternion.multiply(_qb.setFromAxisAngle(o.x,sw))}});
   if(u.head){const jit=M.state==='chase'?Math.sin(t*37)*0.04:0;
    _e.set((M.state==='chase'?0.18:-0.05)+tw*TW.h[0],Math.sin(t*0.5)*0.2+tw*TW.h[1]+jit,(M.state==='stun'||mode==='scare'?Math.sin(t*22)*0.22:0.32+Math.sin(t*0.7)*0.1)+tw*TW.h[2]);u.head.quaternion.copy(u.headBase).multiply(_q.setFromEuler(_e))}
   return}u.arms.forEach((a,i)=>{a.rotation.x=(M.state==='stun'?-1.2:0.05)+Math.sin(t*1.5+i)*0.06;a.rotation.y=(i?-1:1)*0.08});
@@ -752,6 +778,10 @@ function frame(){requestAnimationFrame(frame);if(!built)return;const dt=Math.min
  lights.forEach(o=>{const f=G.power?(Math.random()<0.015?0.15:1):(0.35+0.25*Math.sin(t*3+o.ph)*(Math.random()<0.05?0:1));o.l.intensity=(G.power?0.95:0.55)*f;o.m.color.setRGB(G.power?0.85*f:0.6*f,G.power?0.9*f:0.08,G.power?0.75*f:0.06)});
  items.forEach((it,i)=>{if(!it.taken){it.mesh.position.y=it.base+Math.sin(t*2+i)*0.06;it.mesh.rotation.y=t;it.glow.intensity=0.5+Math.sin(t*3+i)*0.2}});
  fxA=Math.max(0,fxA-dt*2.5);$('fx').style.opacity=fxA;
+ if(mode==='play'){const d=Math.hypot(M.x-P.x,M.z-P.z),v=Math.max(0,1-d/18);G.hbT=(G.hbT||0)-dt;
+  if(v>0&&G.hbT<=0){G.hbT=1.15-v*0.8;beatA=0.15+v*0.75;sfx.heart(0.35+v*0.9);if(v>0.45&&coarse&&navigator.vibrate)try{navigator.vibrate([25,110,18])}catch(_){}}
+}
+ beatA=Math.max(0,beatA-dt*(mode==='play'?2.2:6));$('beat').style.opacity=beatA.toFixed(3);
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
  if(subT>0){subT-=dt;if(subT<=0)$('sub').style.opacity=0}
  const inMenu=mode==='menu';G.menuRed.intensity=inMenu?1.5:0;G.menuBlue.intensity=inMenu?1.9:0;
@@ -768,7 +798,7 @@ function frame(){requestAnimationFrame(frame);if(!built)return;const dt=Math.min
   const chase=M.state==='chase';A.v1.type=chase?'sawtooth':'triangle';A.vf.frequency.setTargetAtTime(chase?2200:1100,now,0.2);
   if(now>A.next){const f=A.mel[A.mi%A.mel.length];A.mi++;const dur=chase?0.22:M.state==='stun'?0.12:0.55;A.next=now+dur;
    const g=(M.state==='caught'||mode!=='play')?0:f?(chase?0.38:0.24):0;A.vg.gain.setTargetAtTime(g,now,0.04);if(f){const ff=chase?f*0.94:M.state==='stun'?f*1.5:f;A.v1.frequency.setValueAtTime(ff,now);A.v2.frequency.setValueAtTime(ff/2,now)}}
-  if(mode==='play'&&d<13){beatT-=dt;if(beatT<=0){const v=1-d/13;beatT=1.1-v*0.75;sfx.heart(0.4+v*0.8)}}
+
  }
  renderer.render(scene,camera);
 }
