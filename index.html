@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Night Rounds</title>
-<meta name="claude:search" content="Night Rounds is a first-person stealth horror game, with floor arrows guiding you between objectives and a ghostly old nurse as the hunter, set in a closed-down hospital at night. You sneak through dark wards with a torch, collect fuses to restore the generator and escape through the ambulance bay while a sleepwalking matron hunts you. Hide in lockers and under beds, stun her with a camera flash and watch your stamina. It plays like a hide-and-seek survival horror game in the browser, on desktop or phone.">
+<meta name="claude:search" content="Night Rounds is a first-person stealth horror game, with floor arrows guiding you between objectives and a ghostly old nurse as the hunter, set in a closed-down hospital at night. You sneak through dark wards with a torch, collect fuses to restore the generator and escape through the ambulance bay while a sleepwalking matron hunts you. Hide in lockers and under beds, stun her with smelling salts and watch your stamina. It plays like a hide-and-seek survival horror game in the browser, on desktop or phone.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital@1&family=Special+Elite&family=Archivo:wght@400;600;800&family=IBM+Plex+Mono:wght@500;600&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -305,12 +305,26 @@ ul.tasks{max-width:720px}.tk.opt{margin-top:10px;border-style:dashed}
  .tk{padding:8px 10px 8px 12px}
 }
 #clock{display:none!important}#muteBtn,#hudFs,#pauseBtn,#tasksBtn{top:14px}
+
+/* phones play in landscape: a portrait phone gets a rotate prompt over the game */
+#rotate{display:none;position:fixed;inset:0;z-index:50;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 40%,#1a0c0c,#050707 75%);text-align:center}
+#rotate>div{display:grid;justify-items:center;gap:12px;max-width:300px}
+#rotate svg{width:72px;height:72px;fill:none;stroke:#e8c25a;stroke-width:2.4;stroke-linecap:round;animation:turn 2.4s ease-in-out infinite}
+@keyframes turn{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+#rotate b{font:800 22px/1.2 Archivo,sans-serif;color:#f4f1e6}#rotate span{font-size:14.5px;line-height:1.45;color:#c3cbbf}#rotate small{font-size:12px;line-height:1.4;color:#8d9b90}
+@media(orientation:portrait){body.coarse.ingame #rotate{display:grid}}
+/* calmer type on small screens */
+@media(max-width:820px){#ovTitle{font-size:clamp(24px,6.4vw,30px)!important;margin-bottom:8px}.kick{font-size:10.5px}.where{font-size:10.5px;letter-spacing:.16em}#ovBody p{font-size:14.5px;line-height:1.5}#ovBody .task{font-size:15.5px}
+ .acts .primary.brush{min-height:48px;font-size:14px;min-width:0;padding:0 24px}.txtBtn{font-size:12px}.stat{font-size:36px}.tk .tx b{font-size:14.5px}.find{height:32px;font-size:11px}.tk{padding:7px 10px}}
+@media(max-height:500px){#ovTitle{font-size:22px!important}#ovBody p{font-size:13.5px}.acts .primary.brush{min-height:42px;font-size:13px}}
+@media(max-width:760px) and (orientation:portrait){.tag{font-size:17px;margin:12px 0 18px}#menu .primary.brush{min-height:50px;font-size:14px}.foot{font-size:10px}.clockTag{font-size:10px}.credit{font-size:10px}.credit b{font-size:22px}}
+@media(max-height:500px),(max-width:600px){.find span{display:none}.find{padding:0 9px}.tk .tx{min-width:0}.tk .tx b{white-space:normal;line-height:1.2}}
 </style>
 </head>
 <body>
 <div id="game">
  <canvas id="world" aria-label="Night Rounds, first-person game view"></canvas>
- <div id="vig"></div><div id="slats"></div><div id="grain"></div><div id="fx"></div><div id="beat"></div><div id="scare"></div>
+ <div id="rotate" role="alertdialog" aria-label="Turn your phone sideways"><div><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="6" width="24" height="44" rx="5"/><path d="M29 44h6"/></svg><b>Turn your phone sideways</b><span>Night Rounds plays in landscape. Your game is paused.</span><small>On iPhone, switch off Portrait Orientation Lock in Control Centre.</small></div></div><div id="vig"></div><div id="slats"></div><div id="grain"></div><div id="fx"></div><div id="beat"></div><div id="scare"></div>
 
  <section id="hud" hidden>
   <div id="obj"><div class="oHead"><span class="oTag">Tasks <b id="objN">0</b><em>/6 done</em></span><span class="oPct" id="objP">Tab · task list</span></div><strong id="objT"></strong><span id="objS"></span><div class="prog" id="prog" aria-hidden="true"></div></div>
@@ -339,7 +353,7 @@ ul.tasks{max-width:720px}.tk.opt{margin-top:10px;border-style:dashed}
 
  <section id="menu" class="screen">
   <header class="topbar">
-   <div class="clockTag"><b>●</b> 03:12 AM · Night shift <button class="verTag" id="verBtn" title="What's new">v1.8</button></div>
+   <div class="clockTag"><b>●</b> 03:12 AM · Night shift <button class="verTag" id="verBtn" title="What's new">v1.9</button></div>
    <div class="tools">
     <button class="ico" id="helpBtn" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>How to play</span></button>
     <button class="ico" id="menuMute" aria-label="Mute sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5.5 9H2v6h3.5l5.5 5z"/><path class="on" d="M15 8.5q3 3.5 0 7M18 5.5q6 6.5 0 13"/><path class="off" d="M16 9l6 6m0-6-6 6"/></svg></button>
@@ -811,7 +825,7 @@ function updHud(){const[o,s]=objective(),n=progress(),g=guided();$('objT').textC
 const TICON={fuse:'<path d="M9 3h6v4H9zM8 7h8v10H8zM9 17h6v4H9z"/>',gen:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',key:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h6M7 14h3"/>',exit:'<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>',salt:'<path d="M10 2h4v5l3 4v10H7V11l3-4z"/><path d="M7 14h10"/>'};
 function taskRows(){return tasks().map(t=>{const state=t.done?'done':t.locked?'locked':'open',on=st.guide===t.id;
  return `<li class="tk ${state}${on?' on':''}${t.optional?' opt':''}"><span class="ti"><svg viewBox="0 0 24 24">${t.done?'<path d="M5 12.5 10 17 19 7"/>':t.locked?'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>':TICON[t.icon]}</svg></span><span class="tx"><b>${t.title}${t.optional?' <em>optional</em>':''}${t.optional&&st.salts?' <em>'+st.salts+' carried</em>':''}</b></span>`+
-  (state==='open'&&t.tg?`<button class="find${on?' on':''}" data-task="${t.id}" aria-label="${on?'Turn off the guide':'Show the way to '+t.title}" title="${on?'Guide on. Tap to turn off':'Show the way'}"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg><span>${on?'Guiding':'Find'}</span></button>`:'')+'</li>'}).join('')}
+  (state==='open'&&t.tg&&!t.optional?`<button class="find${on?' on':''}" data-task="${t.id}" aria-label="${on?'Turn off the guide':'Show the way to '+t.title}" title="${on?'Guide on. Tap to turn off':'Show the way'}"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg><span>${on?'Guiding':'Find'}</span></button>`:'')+'</li>'}).join('')}
 function openTasks(){if(mode!=='play')return;mode='paused';hush();unlock();const n=progress();
  openOverlay({eye:`Night shift · ${n} of ${TASKS} done`,title:'Your tasks',where:'Any order. Tap the magnifier to light the way.',body:`<ul class="tasks">${taskRows()}</ul>`,go:'Back to the shift',onGo:resume,close:resume,menu:false});
  $('ovBody').querySelectorAll('.find').forEach(b=>b.onclick=()=>{const id=b.dataset.task;st.guide=st.guide===id?null:id;routeKey='';updHud();$('overlay').hidden=true;resume();if(st.guide){const t=guided();t&&say('Follow the gold arrows to the '+t.lab.toLowerCase()+'.',2.5)}})}
@@ -979,7 +993,7 @@ function win(){mode='won';st.over=true;sfx.win();const t=st.t;let best=null;try{
  st.phase=5;endPanel('win',best)}
 const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 function endPanel(kind,extra){mode='over';unlock();$('hud').hidden=true;$('scare').style.opacity=0;
- if(kind==='lose')openOverlay({eye:'Shift ended · '+fmtLong(st.t),title:extra?'She pulled you out':'Lights out',where:`${progress()} of ${TASKS} tasks done`,body:`<p>${extra?'She watched where you went, or she had checked that hiding spot one time too many.':'Sister Agnes tucks you in for good.'} Break her line of sight before you hide, and keep the camera ready.</p>`,go:'Try again',onGo:()=>startGame(null)});
+ if(kind==='lose')openOverlay({eye:'Shift ended · '+fmtLong(st.t),title:extra?'She pulled you out':'Lights out',where:`${progress()} of ${TASKS} tasks done`,body:`<p>${extra?'She watched where you went, or she had checked that hiding spot one time too many.':'Sister Agnes tucks you in for good.'} Break her line of sight before you hide, and keep your smelling salts ready.</p>`,go:'Try again',onGo:()=>startGame(null)});
  else openOverlay({eye:'Ambulance bay · 05:58',title:'You made it out',where:'All 6 tasks done',body:`<p>The shutter rattles up into grey dawn. Behind you, somewhere in Ward 13, the cackling stops.</p><div class="stat">${fmt(st.t)}</div><p>${extra?'Best escape: '+fmt(extra):''}</p>`,go:'Play again',onGo:()=>startGame(null)})}
 
 /* ---------- overlay ---------- */
@@ -994,6 +1008,10 @@ function openOverlay({eye,title,where,body,go,onGo,map,bright,close,menu=true}){
  $('ovGo').innerHTML='<span>'+go+'</span>';ovGo=onGo;ovX=close||null;$('ovClose').hidden=!close;$('ovMenu').hidden=!menu;
  $('ovSide').hidden=!map;$('ovSide').closest('.sheet').classList.toggle('split',!!map);$('brWrap').hidden=!bright;
  if(map)drawMap();$('overlay').hidden=false;const sh=$('ovSide').closest('.sheet');sh.dataset.w=map?'split':/class="hb"/.test(body||'')?'wide':/class="tasks"/.test(body||'')?'mid':'narrow';sh.scrollTop=0;$('ovGo').focus({preventScroll:true})}
+function goLandscape(){try{const el=document.documentElement,o=screen.orientation;const lockIt=()=>o&&o.lock&&o.lock('landscape').catch(()=>{});
+ if(!(document.fullscreenElement||document.webkitFullscreenElement)&&(el.requestFullscreen||el.webkitRequestFullscreen)){const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:'hide'});r&&r.then?r.then(lockIt,()=>{}):lockIt()}else lockIt()}catch(e){}}
+const PORTRAIT=matchMedia('(orientation:portrait)');
+const portraitCheck=()=>{if(coarse&&PORTRAIT.matches&&mode==='play')pause()};PORTRAIT.addEventListener?PORTRAIT.addEventListener('change',portraitCheck):PORTRAIT.addListener(portraitCheck);
 const fmtLong=t=>[t/3600,t/60%60,t%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':');
 $('ovGo').onclick=()=>{$('overlay').hidden=true;ovGo&&ovGo()};
 $('ovClose').onclick=()=>{$('overlay').hidden=true;ovX&&ovX()};
@@ -1018,18 +1036,19 @@ try{const v=+localStorage.getItem('nr-bright');if(v){$('bright').value=v;$('brig
 /* ---------- flow ---------- */
 let built=false,saved=null;
 function ensure(){if(built)return true;try{build();built=true;resize();return true}catch(e){$('blurb').hidden=false;$('blurb').textContent='WebGL could not start in this browser, so the game cannot run here.';return false}}
-function startGame(save){if(!ensure())return;startAudio();resetWorld(save);$('menu').hidden=true;
+function startGame(save){if(!ensure())return;startAudio();document.body.classList.add('ingame');if(coarse)goLandscape();resetWorld(save);$('menu').hidden=true;
  if(!save&&!sessionSeen){sessionSeen=true;openOverlay({eye:'03:12 · Ward 13 · Your first night',title:'How to survive the shift',body:document.getElementById('tplHelp').innerHTML,go:'Start the shift',onGo:begin});return}
  begin()}
 let sessionSeen=false;
 function begin(){mode='play';$('hud').hidden=false;lock();updHud();setTimeout(()=>say('Somewhere down the corridor, someone is laughing.',3.5),800)}
 function canResume(){return st?!st.over&&st.phase<5:!!saved}
 function menuButtons(){const can=canResume();$('cont').hidden=!can;const p=$('play');p.className=can?'link alt':'primary brush';p.innerHTML=can?'New game':'<svg class="pi" viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1l10 6-10 6z" fill="currentColor"/></svg><span>Begin shift</span>'}
-function toMenu(){mode='menu';hush();unlock();$('hud').hidden=true;$('menu').hidden=false;menuButtons();showBest()}
+function toMenu(){document.body.classList.remove('ingame');mode='menu';hush();unlock();$('hud').hidden=true;$('menu').hidden=false;menuButtons();showBest()}
 function showBest(){try{const b=+localStorage.getItem('nr-best');if(b)$('best').textContent=`Best escape ${fmt(b)} · Sudden scares and flashing light`}catch(e){}}
 $('play').onclick=()=>startGame(null);
 $('cont').onclick=()=>{if(!ensure())return;startAudio();$('menu').hidden=true;if(st&&mode==='menu'&&canResume()){begin()}else{sessionSeen=true;startGame(saved)}};
-const VERSIONS=[['v1.8','Cleaner corner buttons, version notes, a handwritten credit, clearer drawer sounds and a nurse who chases you round the desk.'],
+const VERSIONS=[['v1.9','Phones play in landscape with a turn-your-phone prompt, smaller text on small screens, and no Find button for the optional salts.'],
+ ['v1.8','Cleaner corner buttons, version notes, a handwritten credit, clearer drawer sounds and a nurse who chases you round the desk.'],
  ['v1.7','An iron gate on the matron\'s office, a roller shutter that grinds open for the escape, and glowing fuses and keycard resting on real furniture.'],
  ['v1.6','A new ROUNDS logo, E to hide and leave, eleven different laughs and calmer pop-ups.'],
  ['v1.5','A simpler handbook, real-size furniture collision, E markers on drawers and solid lockers.'],
