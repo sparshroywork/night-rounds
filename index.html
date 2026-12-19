@@ -6,7 +6,7 @@
 <title>Night Rounds</title>
 <meta name="claude:search" content="Night Rounds is a first-person stealth horror game, with floor arrows guiding you between objectives and a ghostly old nurse as the hunter, set in a closed-down hospital at night. You sneak through dark wards with a torch, collect fuses to restore the generator and escape through the ambulance bay while a sleepwalking matron hunts you. Hide in lockers and under beds, stun her with a camera flash and watch your stamina. It plays like a hide-and-seek survival horror game in the browser, on desktop or phone.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital@1&family=Special+Elite&family=Archivo:wght@400;600;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital@1&family=Special+Elite&family=Archivo:wght@400;600;800&family=IBM+Plex+Mono:wght@500;600&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#07100d;--ink:#e9ecd9;--dim:#9fb0a2;--green:#2e4c40;--lamp:#e8e2a0;--red:#d0242b;--blue:#5fb4ff}
 *{box-sizing:border-box;min-width:0}
@@ -33,6 +33,9 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
 #menu{display:block;padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(3,6,6,.97) 0,rgba(3,6,6,.88) 28%,rgba(3,6,6,.35) 52%,transparent 70%),linear-gradient(0deg,rgba(3,6,6,.8),transparent 22%,transparent 85%,rgba(3,6,6,.6))}
 .topbar{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px clamp(14px,3vw,28px)}
 .clockTag{font:600 13px Archivo,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.verTag{margin-left:10px;padding:3px 8px;border:1px solid rgba(232,226,160,.28);border-radius:20px;background:rgba(8,14,12,.5);font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#e8c25a;cursor:pointer;pointer-events:auto;vertical-align:1px}.verTag:hover{border-color:#e8c25a}
+ul.vers{list-style:none;margin:6px 0 22px;padding:0;display:grid;gap:10px}ul.vers li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:baseline;color:#c3cbbf;font-size:14.5px;line-height:1.45}ul.vers b{font:600 13px 'IBM Plex Mono',monospace;color:#e8c25a}ul.vers li:first-child b::after{content:' new';color:#ff5a52;font-size:10px;letter-spacing:.1em}
+@media(max-height:620px){ul.vers{gap:4px;margin-bottom:10px}ul.vers li{font-size:12.5px;line-height:1.3}}
 .clockTag b{color:var(--red);animation:blink 1.4s steps(2) infinite}@keyframes blink{50%{opacity:0}}
 .tools{display:flex;gap:10px}
 .ico{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;height:44px;padding:0 11px;border:1px solid rgba(232,226,160,.18);border-radius:10px;background:rgba(8,14,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--ink);font:600 12px Archivo,sans-serif;letter-spacing:.12em;text-transform:uppercase}
@@ -49,7 +52,8 @@ h1{margin:0;line-height:.82}
 .blurb{margin:26px auto 0;max-width:40ch;color:var(--dim);font-size:15px}
 h1.logo{margin:0 0 4px;line-height:0}h1.logo img{display:inline-block;width:clamp(250px,29vw,430px);height:auto;filter:drop-shadow(0 8px 26px rgba(0,0,0,.75));-webkit-user-drag:none}
 .credit{position:absolute;left:50%;top:calc(16px + var(--st));transform:translateX(-50%);height:44px;display:flex;align-items:center;gap:7px;white-space:nowrap;font:600 12px Archivo,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#9fb0a2}
-.credit b{color:#f1eee2;font-weight:800;letter-spacing:.24em}
+.credit b{color:#f1eee2;font:700 25px/1 Caveat,'Segoe Print','Bradley Hand',cursive;letter-spacing:.01em;text-transform:none;transform:translateY(1px) rotate(-2deg);display:inline-block;margin-left:4px}
+.credit{opacity:0;transition:opacity .5s}.credit.in{opacity:1}
 @media(max-width:760px) and (orientation:portrait){.credit{top:calc(66px + var(--st));height:auto;font-size:11px}}
 @media(max-height:560px){h1.logo img{width:clamp(190px,40vh,300px)}.credit{top:calc(10px + var(--st));font-size:11px}}
 .lore{font:italic 400 19px/1.5 'Crimson Pro',Georgia,serif!important;color:#ddd8c6!important;max-width:70ch;margin:0 0 18px!important}
@@ -300,6 +304,7 @@ ul.tasks{max-width:720px}.tk.opt{margin-top:10px;border-style:dashed}
  .hb{gap:12px}.hb section{padding:14px 16px 16px}.hg li,.hs li{font-size:14.5px}
  .tk{padding:8px 10px 8px 12px}
 }
+#clock{display:none!important}#muteBtn,#hudFs,#pauseBtn,#tasksBtn{top:14px}
 </style>
 </head>
 <body>
@@ -334,13 +339,13 @@ ul.tasks{max-width:720px}.tk.opt{margin-top:10px;border-style:dashed}
 
  <section id="menu" class="screen">
   <header class="topbar">
-   <div class="clockTag"><b>●</b> 03:12 AM · Night shift</div>
+   <div class="clockTag"><b>●</b> 03:12 AM · Night shift <button class="verTag" id="verBtn" title="What's new">v1.8</button></div>
    <div class="tools">
     <button class="ico" id="helpBtn" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>How to play</span></button>
     <button class="ico" id="menuMute" aria-label="Mute sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5.5 9H2v6h3.5l5.5 5z"/><path class="on" d="M15 8.5q3 3.5 0 7M18 5.5q6 6.5 0 13"/><path class="off" d="M16 9l6 6m0-6-6 6"/></svg></button>
     <button class="ico fsBtn" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="exit" d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5"/></svg></button>
    </div>
-   <div class="credit">A game by <b>Sparsh Roy</b></div>
+   <div class="credit" id="credit">A game by <b>Sparsh Roy</b></div>
   </header>
   <div class="hero">
    <h1 class="logo"><img src="assets/logo.webp" alt="Night Rounds" width="1040" height="548" draggable="false"></h1>
@@ -502,7 +507,7 @@ function build(){
  grid.forEach((row,r)=>row.forEach((k,c)=>{if(solid(c,r)&&k!=='O')return;const ew=ch(c-1,r)==='#'&&ch(c+1,r)==='#',ns=ch(c,r-1)==='#'&&ch(c,r+1)==='#';if(ew||ns){const l=new THREE.Mesh(lin,wallM);l.position.set(W(c),WH-0.35,W(r));scene.add(l)}}));
  // office door
  {const[c,r]=[25,6];const gt=new THREE.Group();gt.position.set(W(c),0,W(r));scene.add(gt);meshes.gate={g:gt,doors:[],open:0};
-  placeProp('large_iron_gate',gt,{s:.66,sy:1.18,then:o=>{['left','right'].forEach(side=>{const n=o.getObjectByName('large_iron_gate_'+side+'_door');if(!n)return;const hx=side==='left'?-1.43:1.43,pv=new THREE.Group();pv.position.set(hx,0,0);n.parent.add(pv);pv.add(n);n.position.x-=hx;meshes.gate.doors.push({pv,sgn:side==='left'?1:-1})})}});
+  placeProp('large_iron_gate',gt,{s:.66,sy:1.18,then:o=>{['left','right'].forEach(side=>{const n=o.getObjectByName('large_iron_gate_'+side+'_door');if(!n)return;const hx=side==='left'?-1.43:1.43,pv=new THREE.Group();pv.position.set(hx,0,0);n.parent.add(pv);pv.add(n);n.position.x-=hx;meshes.gate.doors.push({pv,sgn:side==='left'?1:-1});if(side==='right'){const bolt=o.getObjectByName('large_iron_gate_bolt');if(bolt){pv.add(bolt);bolt.position.x-=hx}}})}});
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.25),new THREE.MeshBasicMaterial({map:tex(256,72,(x)=>{x.fillStyle='#e9e4cf';x.fillRect(0,0,256,72);x.fillStyle='#22201a';x.font='bold 34px serif';x.textAlign='center';x.fillText('MATRON',128,48)})}));sign.position.set(W(c),2.62,W(r)+1.012);scene.add(sign);
   const led=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.1,0.05),new THREE.MeshBasicMaterial({color:0xff2020}));led.position.set(W(c)+1.22,1.25,W(r)+1.03);scene.add(led);meshes.led=led}
  // exit shutter
@@ -692,6 +697,8 @@ const sfx={
  hide:()=>burst({dur:0.25,freq:600,type:'bandpass',gain:0.35,white:true}),
  creak:()=>{if(!A.ctx)return;const x=A.ctx,o=x.createOscillator(),g=x.createGain(),f=x.createBiquadFilter(),t=x.currentTime;o.type='sawtooth';o.frequency.setValueAtTime(140,t);o.frequency.linearRampToValueAtTime(230,t+0.5);o.frequency.linearRampToValueAtTime(170,t+0.75);f.type='bandpass';f.frequency.value=900;f.Q.value=6;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.25,t+0.05);g.gain.exponentialRampToValueAtTime(0.0001,t+0.8);o.connect(f).connect(g).connect(A.pan);o.start(t);o.stop(t+0.85)},
  snap:()=>{tone(3900,0.05,{type:'square',gain:0.08});tone(5200,0.04,{type:'square',gain:0.06,at:0.02});burst({dur:0.05,freq:4200,type:'highpass',gain:0.7,white:true});burst({dur:0.08,freq:6000,type:'bandpass',gain:0.4,white:true,q:3});setTimeout(()=>burst({dur:0.7,freq:5000,type:'highpass',gain:0.25,white:true}),60)},
+ empty:()=>{burst({dur:0.14,freq:140,gain:0.7});tone(196,0.32,{type:'triangle',gain:0.07,at:0.12});tone(147,0.5,{type:'triangle',gain:0.07,at:0.3,slide:120});burst({dur:0.4,freq:2600,type:'bandpass',gain:0.12,white:true,q:0.6})},
+ found:()=>{[2600,3400].forEach((f,i)=>tone(f,0.35,{type:'sine',gain:0.05,at:i*0.05}));[523,659,784,1047].forEach((f,i)=>tone(f,0.5,{type:'sine',gain:0.09,at:0.12+i*0.09}))},
  rummage:()=>{for(let i=0;i<5;i++)setTimeout(()=>burst({dur:0.09,freq:500+Math.random()*700,type:'bandpass',gain:0.5,white:true,q:1.5}),i*90);burst({dur:0.35,freq:260,gain:0.4})},
  slam:()=>{burst({dur:0.18,freq:300,gain:0.9,dest:A.pan});burst({dur:0.06,freq:2400,type:'bandpass',gain:0.5,white:true,dest:A.pan})},
 };
@@ -749,7 +756,7 @@ function los(ax,az,bx,bz){const dx=bx-ax,dz=bz-az,d=Math.hypot(dx,dz),n=Math.cei
 function bfs(sc,sr,tc,tr){if(solid(tc,tr))return null;const key=(c,r)=>r*C+c,prev=new Map([[key(sc,sr),-1]]),q=[[sc,sr]];
  while(q.length){const[c,r]=q.shift();if(c===tc&&r===tr){const out=[];let k=key(c,r);while(k!==-1){out.unshift([k%C,Math.floor(k/C)]);k=prev.get(k)}return out}
   for(const[dx,dy]of N4){const nc=c+dx,nr=r+dy,k=key(nc,nr);if(!prev.has(k)&&!solid(nc,nr)){prev.set(k,key(c,r));q.push([nc,nr])}}}return null}
-function goTo(x,z){let tc=cellOf(x),tr=cellOf(z);if(solid(tc,tr)){let best=null,bd=1e9;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){if(solid(tc+dx,tr+dy))continue;const q=Math.hypot(W(tc+dx)-x,W(tr+dy)-z);if(q<bd){bd=q;best=[tc+dx,tr+dy]}}if(best){tc=best[0];tr=best[1]}}const p=bfs(cellOf(M.x),cellOf(M.z),tc,tr);M.path=p?p.slice(1).map(([c,r])=>[W(c),W(r)]):[];if(M.path.length)M.path[M.path.length-1]=[x,z];else if(p&&!collide(x,z,0.2))M.path=[[x,z]];M.tgt=[x,z]}
+function goTo(x,z){let tc=cellOf(x),tr=cellOf(z),snap=false;if(solid(tc,tr)){snap=true;let best=null,bd=1e9;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){if(solid(tc+dx,tr+dy))continue;const q=Math.hypot(W(tc+dx)-x,W(tr+dy)-z);if(q<bd){bd=q;best=[tc+dx,tr+dy]}}if(best){tc=best[0];tr=best[1]}}const p=bfs(cellOf(M.x),cellOf(M.z),tc,tr);M.path=p?p.slice(1).map(([c,r])=>[W(c),W(r)]):[];if(M.path.length){if(!snap)M.path[M.path.length-1]=[x,z]}else if(p&&!snap&&!collide(x,z,0.2))M.path=[[x,z]];M.tgt=[x,z]}
 function nearestFloor(x,z){let b=null,bd=1e9;for(const[c,r]of floorCells){const d=(W(c)-x)**2+(W(r)-z)**2;if(d<bd){bd=d;b=[c,r]}}return b}
 function say(t,d=3){$('sub').textContent=t;$('sub').style.opacity=1;subT=d}
 /* Sister Agnes speaks: a subtitle plus her recorded line, played from where she stands */
@@ -851,8 +858,8 @@ function take(it){if(it.type==='key')setTimeout(()=>talk('key',true),600);it.tak
  updHud()}
 function search(i){if(st.searched.includes(i)){sfx.deny();return}const d=drawers[i];st.searched.push(i);sfx.rummage();noise(d.x,d.z,5);
  if(st.stash.includes(i)){if(st.salts>=3){st.searched.pop();say('There is an ampoule here, but your pockets are full.',2.5);return}st.salts++;st.found=(st.found||0)+1;
-  setTimeout(()=>{sfx.pick();toast('Smelling salts',st.found===1?(coarse?'When she is within reach, tap Salts to crack it under her nose.':'When she is within reach, press F to crack it under her nose.'):`${st.salts} carried`)},450)}
- else setTimeout(()=>say(pick(['Empty. Old gauze and a rusted spoon.','Nothing. Just yellowed forms.','Empty, apart from a dead moth.','Only a broken thermometer.']),2.4),400);
+  setTimeout(()=>{sfx.found();toast('Smelling salts',st.found===1?(coarse?'When she is within reach, tap Salts to crack it under her nose.':'When she is within reach, press F to crack it under her nose.'):`${st.salts} carried`)},450)}
+ else setTimeout(()=>{sfx.empty();say(pick(['Empty. Old gauze and a rusted spoon.','Nothing. Just yellowed forms.','Empty, apart from a dead moth.','Only a broken thermometer.']),2.4)},400);
  if(st.searched.length>=drawers.length)taskDone('salts');setTimeout(updHud,460)}
 function fitFuses(){if(st.power){return}if(!st.fuses){sfx.deny();say(st.fitted?`${st.fitted} of 3 fitted. Find the rest.`:'Three empty fuse sockets. Find the fuses first.',2.6);return}
  st.fitted+=st.fuses;st.fuses=0;meshes.genFuses.forEach((f,i)=>f.visible=i<st.fitted);sfx.click();
@@ -1022,6 +1029,15 @@ function toMenu(){mode='menu';hush();unlock();$('hud').hidden=true;$('menu').hid
 function showBest(){try{const b=+localStorage.getItem('nr-best');if(b)$('best').textContent=`Best escape ${fmt(b)} · Sudden scares and flashing light`}catch(e){}}
 $('play').onclick=()=>startGame(null);
 $('cont').onclick=()=>{if(!ensure())return;startAudio();$('menu').hidden=true;if(st&&mode==='menu'&&canResume()){begin()}else{sessionSeen=true;startGame(saved)}};
+const VERSIONS=[['v1.8','Cleaner corner buttons, version notes, a handwritten credit, clearer drawer sounds and a nurse who chases you round the desk.'],
+ ['v1.7','An iron gate on the matron\'s office, a roller shutter that grinds open for the escape, and glowing fuses and keycard resting on real furniture.'],
+ ['v1.6','A new ROUNDS logo, E to hide and leave, eleven different laughs and calmer pop-ups.'],
+ ['v1.5','A simpler handbook, real-size furniture collision, E markers on drawers and solid lockers.'],
+ ['v1.4','Smelling salts, a task list you can do in any order, 67 hospital props and a spoken voice for Sister Agnes.'],
+ ['v1.3','Music, footsteps, spoken lines, the pause map and mobile controls.'],
+ ['v1.0','The first night shift in Ward 13.']];
+$('verBtn').onclick=()=>{openOverlay({eye:'Night Rounds · versions',title:"What's new",body:'<ul class="vers">'+VERSIONS.map(([v,t])=>`<li><b>${v}</b><span>${t}</span></li>`).join('')+'</ul>',go:'Back',onGo:()=>{$('menu').hidden=false},close:()=>{$('menu').hidden=false},menu:false});$('menu').hidden=true};
+{const c=$('credit'),show=()=>c.classList.add('in');if(document.fonts&&document.fonts.load){Promise.race([document.fonts.load("700 25px Caveat"),new Promise(r=>setTimeout(r,2500))]).then(show,show)}else show()}
 $('helpBtn').onclick=()=>{openOverlay({eye:'Night porter handbook',title:'How to survive the shift',body:document.getElementById('tplHelp').innerHTML,go:'Got it',onGo:()=>{$('menu').hidden=false},close:()=>{$('menu').hidden=false},menu:false});$('menu').hidden=true};
 $('pauseBtn').onclick=pause;$('tasksBtn').onclick=e=>{e.stopPropagation();openTasks()};
 let muted=false;try{muted=localStorage.getItem('nr-muted')==='1'}catch(_){}
