@@ -82,6 +82,7 @@ label.br input{flex:1;accent-color:var(--lamp);height:44px}
 #aim{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(255,255,255,.55)}
 #prompt{position:absolute;left:50%;bottom:30%;transform:translateX(-50%);padding:6px 14px;background:rgba(5,10,8,.7);border-radius:3px;font-size:15px;white-space:nowrap;opacity:0;transition:opacity .15s}
 #prompt.on{opacity:1}
+.muted .on{display:none}button:not(.muted) .off{display:none}
 #sub{position:absolute;left:50%;bottom:20%;transform:translateX(-50%);width:min(560px,90vw);text-align:center;font:18px 'Special Elite',monospace;color:#f0d6d0;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .3s}
 #bars{position:absolute;right:16px;bottom:16px;display:grid;gap:8px;justify-items:end;font-size:13px;color:var(--dim)}
 #bars .flash{font:400 18px 'Special Elite',monospace;color:var(--ink)}
@@ -90,6 +91,9 @@ label.br input{flex:1;accent-color:var(--lamp);height:44px}
 #toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .4s}
 #toast strong{display:block;font:400 clamp(22px,4vw,32px) 'Special Elite',monospace;color:var(--lamp)}
 #toast span{color:var(--dim)}
+#muteBtn{position:absolute;right:68px;top:56px;width:44px;height:44px;border:1px solid #2a3d35;border-radius:50%;background:rgba(5,10,8,.6);pointer-events:auto;display:grid;place-items:center;padding:0}
+#muteBtn svg,#menuMute svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#menuMute{display:inline-flex;align-items:center;gap:6px}
 #pauseBtn{position:absolute;right:16px;top:56px;width:44px;height:44px;border:1px solid #2a3d35;border-radius:50%;background:rgba(5,10,8,.6);pointer-events:auto;font-weight:800}
 #hideHint{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);font-size:14px;color:var(--blue);opacity:0}
 
@@ -114,6 +118,7 @@ label.br input{flex:1;accent-color:var(--lamp);height:44px}
   <div id="pin"><i class="dia"></i><i class="arr" id="arrow"></i><span id="dist"></span></div>
   <div id="eye"><b></b></div>
   <div id="clock"><b>●</b> <span id="time">03:12</span><br>St. Brigid's · Ward 13</div>
+  <button id="muteBtn" aria-label="Mute sound" title="Mute sound (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5.5 9H2v6h3.5l5.5 5z"/><path class="on" d="M15 8.5q3 3.5 0 7M18 5.5q6 6.5 0 13"/><path class="off" d="M16 9l6 6m0-6-6 6"/></svg></button>
   <button id="pauseBtn" aria-label="Pause and map">II</button>
   <div id="aim"></div>
   <div id="prompt"></div>
@@ -139,6 +144,7 @@ label.br input{flex:1;accent-color:var(--lamp);height:44px}
     <button class="primary" id="play">▶ Begin shift</button>
     <button class="link" id="cont" hidden>Continue</button>
     <button class="link" id="helpBtn">How to play</button>
+    <button class="link" id="menuMute" aria-label="Mute sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5.5 9H2v6h3.5l5.5 5z"/><path class="on" d="M15 8.5q3 3.5 0 7M18 5.5q6 6.5 0 13"/><path class="off" d="M16 9l6 6m0-6-6 6"/></svg><span>Sound on</span></button>
    </div>
    <div class="small" id="best">Headphones recommended · Contains sudden scares and flashing light</div>
   </div>
@@ -151,7 +157,7 @@ label.br input{flex:1;accent-color:var(--lamp);height:44px}
    <div id="ovBody"></div>
    <canvas id="mapCv" width="660" height="400" hidden></canvas>
    <label class="br" id="brWrap" hidden>Brightness <input type="range" id="bright" min="60" max="200" step="5" value="100"><output id="brOut">100%</output></label>
-   <div class="row"><button class="primary" id="ovGo"></button><button class="link" id="ovMenu">Main menu</button></div>
+   <div class="row"><button class="primary" id="ovGo"></button><button class="link" id="ovMenu">Main menu</button><button class="link" id="ovMute" hidden>Sound on</button></div>
   </div>
  </section>
 </div>
@@ -171,7 +177,7 @@ label.br input{flex:1;accent-color:var(--lamp);height:44px}
    <li><b>Your torch</b> makes you easy to see. <b>Sprinting</b> is loud.</li>
   </ul>
  </div>
- <div class="keys"><span><kbd>WASD</kbd>Move</span><span><kbd>Mouse</kbd>Look</span><span><kbd>Shift</kbd>Sprint</span><span><kbd>E</kbd>Use</span><span><kbd>H</kbd>Hide</span><span><kbd>T</kbd>Torch</span><span><kbd>F</kbd>Flash</span><span><kbd>Esc</kbd>Map</span></div>
+ <div class="keys"><span><kbd>WASD</kbd>Move</span><span><kbd>Mouse</kbd>Look</span><span><kbd>Shift</kbd>Sprint</span><span><kbd>E</kbd>Use</span><span><kbd>H</kbd>Hide</span><span><kbd>T</kbd>Torch</span><span><kbd>F</kbd>Flash</span><span><kbd>M</kbd>Mute</span><span><kbd>Esc</kbd>Map</span></div>
  <p class="touchHelp">Left stick moves (push to the edge to sprint). Drag the right side to look.</p>
 </template>
 
@@ -350,7 +356,7 @@ function makeMatron(){
 const A={};
 function audioInit(){
  if(A.ctx)return;try{A.ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
- const x=A.ctx;A.master=x.createGain();A.master.gain.value=0.9;A.master.connect(x.destination);
+ const x=A.ctx;A.master=x.createGain();A.master.gain.value=muted?0:0.9;A.master.connect(x.destination);
  const len=x.sampleRate*2;A.noise=x.createBuffer(1,len,x.sampleRate);const d=A.noise.getChannelData(0);let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+0.02*w)/1.02;d[i]=last*3.5}
  A.white=x.createBuffer(1,len,x.sampleRate);const e=A.white.getChannelData(0);for(let i=0;i<len;i++)e[i]=Math.random()*2-1;
  // ambience
@@ -555,7 +561,7 @@ let ovGo=null;
 function openOverlay({eye,title,body,go,onGo,map,bright,wide}){
  $('overlay').querySelector('.panel').classList.toggle('wide',!!wide);
  $('ovEye').textContent=eye||'';$('ovTitle').textContent=title;$('ovBody').innerHTML=body||'';$('ovGo').textContent=go;ovGo=onGo;
- $('mapCv').hidden=!map;$('brWrap').hidden=!bright;if(map)drawMap();$('overlay').hidden=false;$('ovGo').focus()}
+ $('mapCv').hidden=!map;$('brWrap').hidden=!bright;$('ovMute').hidden=!bright;if(map)drawMap();$('overlay').hidden=false;$('ovGo').focus()}
 $('ovGo').onclick=()=>{$('overlay').hidden=true;ovGo&&ovGo()};
 $('ovMenu').onclick=()=>{$('overlay').hidden=true;toMenu()};
 function drawMap(){const c=$('mapCv'),x=c.getContext('2d'),s=20;x.clearRect(0,0,c.width,c.height);
@@ -584,6 +590,10 @@ $('play').onclick=()=>startGame(null);
 $('cont').onclick=()=>{if(!ensure())return;audioInit();A.ctx?.resume();$('menu').hidden=true;if(st&&mode==='menu'&&st.phase>0&&st.phase<5){begin()}else{sessionSeen=true;startGame(saved)}};
 $('helpBtn').onclick=()=>{openOverlay({eye:'Night porter handbook',title:'How to survive the shift',body:document.getElementById('tplHelp').innerHTML,go:'Got it',onGo:()=>{$('menu').hidden=false},wide:true});$('menu').hidden=true};
 $('pauseBtn').onclick=pause;
+let muted=false;try{muted=localStorage.getItem('nr-muted')==='1'}catch(_){}
+function showMute(){for(const b of[$('muteBtn'),$('menuMute')]){b.classList.toggle('muted',muted);b.setAttribute('aria-label',muted?'Unmute sound':'Mute sound');b.title=(muted?'Unmute':'Mute')+' sound (M)'}$('menuMute').querySelector('span').textContent=muted?'Sound off':'Sound on';$('ovMute').textContent=muted?'Sound off (M)':'Sound on (M)'}
+function toggleMute(){muted=!muted;try{localStorage.setItem('nr-muted',muted?'1':'0')}catch(_){}if(A.master)A.master.gain.setTargetAtTime(muted?0:0.9,A.ctx.currentTime,0.03);showMute()}
+$('muteBtn').onclick=e=>{e.stopPropagation();toggleMute()};$('menuMute').onclick=toggleMute;$('ovMute').onclick=toggleMute;showMute();
 
 /* ---------- input ---------- */
 let locked=false;
@@ -603,8 +613,9 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(e.cod
   else if(k==='t'&&!P.hidden){P.torch=!P.torch;sfx.click();updHud()}
   else if(k==='f')flash();
   else if(k==='p'||k==='escape')pause();
+  else if(k==='m')toggleMute();
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
- }else if(mode==='paused'&&(k==='p'))$('ovGo').click()});
+ }else if(mode==='paused'&&(k==='p'))$('ovGo').click();else if(k==='m'&&mode!=='play')toggleMute()});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key==='Shift')keys.shift=false});
 addEventListener('blur',()=>{keys={};if(mode==='play'&&coarse)pause()});
 
