@@ -21,4 +21,4 @@ On phones: left stick to move, drag the right side to look.
 - Music: "Lost in a bad place" by congusbongus and "Creepy Ambient Loop" by epb9000; nurse footsteps by gboxmikefozzy. All CC0, from [OpenGameArt](https://opengameart.org).
 - Sister Agnes's cackle: ["Witch cackle" by antumdeluge](https://opengameart.org/content/witch-cackle) and ["Evil cackle laugh" 1 and 2 by nocturnalvanguard](https://opengameart.org/content/evil-cackle-laugh-1), CC0, pitched and given reverb.
 - Sister Agnes's voice: all 46 lines generated with Google's [Gemini TTS](https://ai.google.dev/gemini-api/docs/speech-generation) (voice "Vindemiatrix", directed as a warm, eerie old woman), then trimmed and given a slight pitch drop, a tremble and an echo.
-- Title logo: made with the fonts [Anton](https://fonts.google.com/specimen/Anton) (SIL Open Font License) and [Permanent Marker](https://fonts.google.com/specimen/Permanent+Marker) (Apache 2.0).
+- Title logo: made with the fonts [Anton](https://fonts.google.com/specimen/Anton) (SIL Open Font License) and [Knewave](https://fonts.google.com/specimen/Knewave) (SIL Open Font License).
