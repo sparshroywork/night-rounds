@@ -390,7 +390,7 @@ html.ask #sideAsk{display:grid}html.ask #game{visibility:hidden}
 
  <section id="menu" class="screen">
   <header class="topbar">
-   <div class="clockTag"><b>●</b> 03:12 AM · Night shift <button class="verTag" id="verBtn" title="What's new">v1.13</button></div>
+   <div class="clockTag"><b>●</b> 03:12 AM · Night shift <button class="verTag" id="verBtn" title="What's new">v1.14</button></div>
    <div class="tools">
     <button class="ico" id="uprightBtn" title="Back to upright" aria-label="Back to upright" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></button>
     <button class="ico" id="helpBtn" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>How to play</span></button>
@@ -593,9 +593,8 @@ function build(){
   if(k==='n'){const d=new THREE.Group();d.position.set(W(c),0,W(r));placeProp('metal_office_desk',d,{s:1,sy:1.3,ry:r===8?0:Math.PI});scene.add(d);regObj(c,r,d)}
   if(k==='D'){const d=new THREE.Group();const o=N4.find(([dx,dy])=>!solid(c+dx,r+dy))||[0,1];d.position.set(W(c)-o[0]*0.63,0,W(r)-o[1]*0.63);d.rotation.y=Math.atan2(o[0],o[1]);scene.add(d);regObj(c,r,d);
    const dr={x:d.position.x,z:d.position.z,fx:W(c),fz:W(r),reach:2.1,label:'Search the drawers',o:0,want:0};drawers.push(dr);
-   /* Poly Haven "Vintage Wooden Drawer" (CC0): each drawer is its own part, so the one you search slides out */
-   placeProp('vintage_wooden_drawer_01',d,{fit:{x:1.2},then:m=>{const parts=[];for(let n=1;n<=6;n++){const p=m.getObjectByName('vintage_wooden_drawer_01_drawer0'+n);if(p){p.position.z=0;parts.push(p)}}
-    const top=parts.slice(0,3);dr.node=top[Math.floor(Math.random()*top.length)]||parts[0];if(dr.node){dr.base=dr.node.position.z;dr.dist=0.3/m.scale.x}}})}
+   /* Poly Haven "Painted Wooden Cabinet 02" (CC0): its drawer and its door are separate parts, so both open when you search */
+   placeProp('painted_wooden_cabinet_02',d,{s:0.95,then:m=>{const p=m.getObjectByName('painted_wooden_cabinet_02_drawer'),q=m.getObjectByName('painted_wooden_cabinet_02_door');if(p){dr.node=p;dr.base=p.position.z;dr.dist=0.3/m.scale.x}if(q){q.rotation.set(0,0,0);dr.door=q}}})}
   if(k==='G'){const g=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.5,0.3),ph({map:img('locker_d.jpg'),normalMap:img('locker_n.jpg'),color:0x9aa89a,shininess:40}));g.position.set(W(c),0.75,W(r)-0.55);scene.add(g);const gg=new THREE.Group();gg.position.set(W(c),0,W(r)+0.35);placeProp('portable_generator',gg,{s:2,ry:Math.PI});scene.add(gg);regObj(c,r,g);regObj(c,r,gg);const p=new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.5),new THREE.MeshBasicMaterial({map:tex(160,100,(x)=>{x.fillStyle='#1c1f1a';x.fillRect(0,0,160,100);for(let i=0;i<3;i++){x.fillStyle='#000';x.fillRect(20+i*46,30,26,44)}})}));p.position.set(W(c),1.1,W(r)-0.71);p.rotation.y=Math.PI;scene.add(p);
    const gl=new THREE.Mesh(new THREE.SphereGeometry(0.07),new THREE.MeshBasicMaterial({color:0xff2020}));gl.position.set(W(c)+0.42,1.35,W(r)-0.71);scene.add(gl);meshes.genLed=gl;meshes.genFuses=[];for(let i=0;i<3;i++){const f=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.2,8),new THREE.MeshBasicMaterial({color:0xffb030}));f.position.set(W(c)-0.29+i*0.29,1.1,W(r)-0.74);f.visible=false;scene.add(f);meshes.genFuses.push(f)}}
  }));
@@ -773,7 +772,6 @@ function fresh(){return{v:2,phase:1,fuses:0,fitted:0,taken:[],key:false,power:fa
 function surfaceSpots(){const out=[];const add=(x,z,kind)=>out.push({x,z,kind,room:roomName(cellOf(x),cellOf(z))});
  hides.forEach(h=>{if(h.kind==='bed')add(W(h.c),W(h.r),'bed')});
  deco.forEach(d=>{if(/nightstand|tool_cart|cardboard_box|medical_box|vintage_suitcase/.test(d.n))add(d.x,d.z,'top')});
- drawers.forEach(d=>{if(d.reach>2)add(d.x,d.z,'top')});
  grid.forEach((row,r)=>row.forEach((k,c)=>{if(k==='n')add(W(c),W(r),'desk')}));return out}
 function pickSpots(){const[pc,pr]=ents.P[0],[mc,mr]=ents.M[0];
  const ok=(c,r)=>!solid(c,r)&&ch(c,r)!=='O'&&!hides.some(h=>h.ex===c&&h.er===r)&&!(c===mc&&r===mr);
@@ -800,7 +798,7 @@ function resetWorld(save){$('scare').style.opacity=0;$('fx').style.opacity=0;fxA
  items.forEach((it,i)=>{it.taken=st.taken.includes(i);it.mesh.visible=!it.taken;it.halo.visible=!it.taken;it.glow.intensity=0});G.open=false;setShutter(st.open>=1?1:0);if(st.open&&st.open<1)st.open=0.001;if(meshes.gate)meshes.gate.open=st.power?1:0;
  meshes.genFuses.forEach((f,i)=>f.visible=i<st.fitted);
  applyPower();
- const[pc,pr]=ents.P[0];P.x=save?.px??W(pc);P.z=save?.pz??W(pr);P.yaw=save?.yaw??-Math.PI/2;P.pitch=0;P.stam=1;P.torch=true;P.hidden=null;if(lockIn)lockIn.visible=false;hides.forEach(h=>{if(h.mark)h.mark.visible=true;if(h.door)h.door.visible=true});
+ const[pc,pr]=ents.P[0];P.x=save?.px??W(pc);P.z=save?.pz??W(pr);P.yaw=save?.yaw??-Math.PI/2;P.pitch=0;P.stam=1;P.torch=true;P.hidden=null;if(lockIn)lockIn.visible=false;hides.forEach(h=>{if(h.mark)h.mark.visible=true;if(h.door)h.door.visible=true});drawers.forEach(d=>{clearTimeout(d.shut);d.o=d.want=0;if(d.node)d.node.position.z=d.base;if(d.door)d.door.rotation.y=0});
  const[mc,mr]=ents.M[0];M.x=W(mc);M.z=W(mr);Object.assign(M,{state:'patrol',path:[],tgt:null,t:0,sus:0,stun:0,saw:null,check:null,calm:0,grace:20,blind:0,face:Math.PI});
  hides.forEach(h=>{h.uses=0;h.want=h.open=0;if(h.door)h.door.rotation.y=0});M.checkList=[];lastChase=performance.now();
  $('slats').className='';updHud();
@@ -1093,7 +1091,7 @@ function toMenu(){document.body.classList.remove('ingame');mode='menu';hush();un
 function showBest(){try{const b=+localStorage.getItem('nr-best');if(b)$('best').textContent=`Best escape ${fmt(b)} · Sudden scares and flashing light`}catch(e){}}
 $('play').onclick=()=>startGame(null);
 $('cont').onclick=()=>{if(!ensure())return;startAudio();$('menu').hidden=true;if(st&&mode==='menu'&&canResume()){begin()}else{sessionSeen=true;startGame(saved)}};
-const VERSIONS=[['v1.13','Drawers really open now: cabinets are a vintage chest of drawers and bedside tables have a working drawer, each sliding out when you search and shutting again.'],['v1.12','Drawers now use real recorded sounds: a wooden drawer sliding open, then pushed shut.'],['v1.11','Phones held upright are asked about Play sideways as soon as the game opens, Android gets a fullscreen button in sideways mode, the credit no longer overlaps, and bed hiding spots are marked with clean floor tape.'],['v1.10','A Play sideways button turns the game for you, so phones with rotation lock still play in landscape. Your game carries over, and the phone icon on the main menu turns it back upright.'],['v1.9','Phones play in landscape with a turn-your-phone prompt, smaller text on small screens, and no Find button for the optional salts.'],
+const VERSIONS=[['v1.14','The drawer cabinets are now a painted cupboard: its drawer slides out and its door swings open together, so nothing looks stuck. Drawers also close properly when you start a new game.'],['v1.13','Drawers really open now: cabinets are a vintage chest of drawers and bedside tables have a working drawer, each sliding out when you search and shutting again.'],['v1.12','Drawers now use real recorded sounds: a wooden drawer sliding open, then pushed shut.'],['v1.11','Phones held upright are asked about Play sideways as soon as the game opens, Android gets a fullscreen button in sideways mode, the credit no longer overlaps, and bed hiding spots are marked with clean floor tape.'],['v1.10','A Play sideways button turns the game for you, so phones with rotation lock still play in landscape. Your game carries over, and the phone icon on the main menu turns it back upright.'],['v1.9','Phones play in landscape with a turn-your-phone prompt, smaller text on small screens, and no Find button for the optional salts.'],
  ['v1.8','Cleaner corner buttons, version notes, a handwritten credit, clearer drawer sounds and a nurse who chases you round the desk.'],
  ['v1.7','An iron gate on the matron\'s office, a roller shutter that grinds open for the escape, and glowing fuses and keycard resting on real furniture.'],
  ['v1.6','A new ROUNDS logo, E to hide and leave, eleven different laughs and calmer pop-ups.'],
@@ -1182,7 +1180,7 @@ function frame(){requestAnimationFrame(frame);if(!built)return;const dt=Math.min
    P.bob+=dt*sp*2.2;P.stepT-=dt*sp;if(P.stepT<=0){P.stepT=1.6;sfx.step();if(sprint)noise(P.x,P.z,10)}}
   updateMatron(dt);
   prompt=findTarget();
-  drawers.forEach(d=>{if(!d.node||d.o===d.want)return;const sp=d.want?2.4:3.2;d.o=d.want?Math.min(1,d.o+dt*sp):Math.max(0,d.o-dt*sp);const e=d.o*d.o*(3-2*d.o);d.node.position.z=d.base+e*d.dist});
+  drawers.forEach(d=>{if(!d.node||d.o===d.want)return;const sp=d.want?2.4:3.2;d.o=d.want?Math.min(1,d.o+dt*sp):Math.max(0,d.o-dt*sp);const e=d.o*d.o*(3-2*d.o);d.node.position.z=d.base+e*d.dist;if(d.door)d.door.rotation.y=e*1.5});
   {const tt=performance.now()/1000;drawers.forEach((d,i)=>{const sp=d.nudge;if(!sp)return;const q=Math.hypot(d.fx-P.x,d.fz-P.z);const on=mode==='play'&&!P.hidden&&!st.searched.includes(i)&&q<5.5&&!(prompt&&prompt.drawer===i);
    const a=on?Math.min(1,(5.5-q)/1.5)*(0.82+0.18*Math.sin(tt*3+i)):0;sp.material.opacity+=(a-sp.material.opacity)*0.25;sp.visible=sp.material.opacity>0.02;sp.position.y+=Math.sin(tt*2+i)*0.0008})}
 const pe=$('prompt');if(prompt){pe.textContent=(coarse?'':'E · ')+prompt.label;pe.classList.add('on')}else pe.classList.remove('on');
