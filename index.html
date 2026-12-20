@@ -390,7 +390,7 @@ html.ask #sideAsk{display:grid}html.ask #game{visibility:hidden}
 
  <section id="menu" class="screen">
   <header class="topbar">
-   <div class="clockTag"><b>●</b> 03:12 AM · Night shift <button class="verTag" id="verBtn" title="What's new">v1.11</button></div>
+   <div class="clockTag"><b>●</b> 03:12 AM · Night shift <button class="verTag" id="verBtn" title="What's new">v1.12</button></div>
    <div class="tools">
     <button class="ico" id="uprightBtn" title="Back to upright" aria-label="Back to upright" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></button>
     <button class="ico" id="helpBtn" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>How to play</span></button>
@@ -714,6 +714,8 @@ function audioInit(){
  const load=f=>fetch('assets/audio/'+f).then(r=>r.arrayBuffer()).then(b=>new Promise((res,rej)=>x.decodeAudioData(b,res,rej)));
  A.mus={};for(const[k,f]of[['menu','music_menu.mp3'],['game','music_game.mp3']]){const g=x.createGain();g.gain.value=0;g.connect(A.master);A.mus[k]={g};
   load(f).then(buf=>{const src=x.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=0.06;src.loopEnd=buf.duration-0.06;src.connect(g);src.start(0,0.06)}).catch(e=>console.warn('music',f,e))}
+ // CC0 drawer recordings (OpenGameArt: "Various Sound Effects" by laleksic)
+ A.fx={};for(const k of['drawer_open','drawer_close'])load(k+'.mp3').then(b=>A.fx[k]=b).catch(()=>{});
  A.steps=[];for(let i=1;i<=6;i++)load('step'+i+'.mp3').then(b=>A.steps.push(b)).catch(()=>{});
  // CC0 witch cackles (OpenGameArt: antumdeluge, nocturnalvanguard) and her lines, voiced with Gemini TTS (assets/voice/<kind><index>.mp3)
  A.laughs=[];for(let i=0;i<11;i++)load('laugh'+i+'.mp3').then(b=>A.laughs[i]=b).catch(()=>{});
@@ -731,6 +733,7 @@ function setListener(){if(!A.ctx)return;const L=A.ctx.listener,p=camera.position
  if(L.positionX){L.positionX.setValueAtTime(p.x,t);L.positionY.setValueAtTime(p.y,t);L.positionZ.setValueAtTime(p.z,t);L.forwardX.setValueAtTime(f.x,t);L.forwardY.setValueAtTime(f.y,t);L.forwardZ.setValueAtTime(f.z,t);L.upX.setValueAtTime(0,t);L.upY.setValueAtTime(1,t);L.upZ.setValueAtTime(0,t)}else{L.setPosition(p.x,p.y,p.z);L.setOrientation(f.x,f.y,f.z,0,1,0)}
  const m=matron.position;for(const pn of[A.pan,A.vpan]){if(pn.positionX){pn.positionX.setValueAtTime(m.x,t);pn.positionY.setValueAtTime(1.7,t);pn.positionZ.setValueAtTime(m.z,t)}else pn.setPosition(m.x,1.7,m.z)}}
 function burst({dur=0.08,freq=500,type='lowpass',gain=0.3,white=false,dest,q=1}){if(!A.ctx)return;const x=A.ctx,s=x.createBufferSource();s.buffer=white?A.white:A.noise;const f=x.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;const g=x.createGain(),t=x.currentTime;g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);s.connect(f).connect(g).connect(dest||A.master);s.start(t,Math.random());s.stop(t+dur+0.05)}
+function sample(k,{gain=1,rate=1,at=0}={}){const b=A.fx&&A.fx[k];if(!A.ctx||!b)return false;const x=A.ctx,s=x.createBufferSource(),g=x.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=gain;s.connect(g).connect(A.master);s.start(x.currentTime+at);return true}
 function tone(f,dur,{type='sine',gain=0.15,at=0,slide}={}){if(!A.ctx)return;const x=A.ctx,o=x.createOscillator(),g=x.createGain(),t=x.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g).connect(A.master);o.start(t);o.stop(t+dur+0.05)}
 const sfx={
  step:()=>burst({dur:0.09,freq:380+Math.random()*120,gain:0.22}),
@@ -749,9 +752,9 @@ const sfx={
  hide:()=>burst({dur:0.25,freq:600,type:'bandpass',gain:0.35,white:true}),
  creak:()=>{if(!A.ctx)return;const x=A.ctx,o=x.createOscillator(),g=x.createGain(),f=x.createBiquadFilter(),t=x.currentTime;o.type='sawtooth';o.frequency.setValueAtTime(140,t);o.frequency.linearRampToValueAtTime(230,t+0.5);o.frequency.linearRampToValueAtTime(170,t+0.75);f.type='bandpass';f.frequency.value=900;f.Q.value=6;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.25,t+0.05);g.gain.exponentialRampToValueAtTime(0.0001,t+0.8);o.connect(f).connect(g).connect(A.pan);o.start(t);o.stop(t+0.85)},
  snap:()=>{tone(3900,0.05,{type:'square',gain:0.08});tone(5200,0.04,{type:'square',gain:0.06,at:0.02});burst({dur:0.05,freq:4200,type:'highpass',gain:0.7,white:true});burst({dur:0.08,freq:6000,type:'bandpass',gain:0.4,white:true,q:3});setTimeout(()=>burst({dur:0.7,freq:5000,type:'highpass',gain:0.25,white:true}),60)},
- empty:()=>{burst({dur:0.14,freq:140,gain:0.7});tone(196,0.32,{type:'triangle',gain:0.07,at:0.12});tone(147,0.5,{type:'triangle',gain:0.07,at:0.3,slide:120});burst({dur:0.4,freq:2600,type:'bandpass',gain:0.12,white:true,q:0.6})},
+ empty:()=>{tone(196,0.32,{type:'triangle',gain:0.07,at:0.12});tone(147,0.5,{type:'triangle',gain:0.07,at:0.3,slide:120});burst({dur:0.4,freq:2600,type:'bandpass',gain:0.12,white:true,q:0.6})},
  found:()=>{[2600,3400].forEach((f,i)=>tone(f,0.35,{type:'sine',gain:0.05,at:i*0.05}));[523,659,784,1047].forEach((f,i)=>tone(f,0.5,{type:'sine',gain:0.09,at:0.12+i*0.09}))},
- rummage:()=>{for(let i=0;i<5;i++)setTimeout(()=>burst({dur:0.09,freq:500+Math.random()*700,type:'bandpass',gain:0.5,white:true,q:1.5}),i*90);burst({dur:0.35,freq:260,gain:0.4})},
+ rummage:()=>{if(sample('drawer_open',{gain:1.1,rate:0.94+Math.random()*0.1})){sample('drawer_close',{gain:0.75,rate:0.97+Math.random()*0.06,at:1.5});return}for(let i=0;i<5;i++)setTimeout(()=>burst({dur:0.09,freq:500+Math.random()*700,type:'bandpass',gain:0.5,white:true,q:1.5}),i*90);burst({dur:0.35,freq:260,gain:0.4})},
  slam:()=>{burst({dur:0.18,freq:300,gain:0.9,dest:A.pan});burst({dur:0.06,freq:2400,type:'bandpass',gain:0.5,white:true,dest:A.pan})},
 };
 
@@ -910,8 +913,8 @@ function take(it){if(it.type==='key')setTimeout(()=>talk('key',true),600);it.tak
  updHud()}
 function search(i){if(st.searched.includes(i)){sfx.deny();return}const d=drawers[i];st.searched.push(i);sfx.rummage();noise(d.x,d.z,5);
  if(st.stash.includes(i)){if(st.salts>=3){st.searched.pop();say('There is an ampoule here, but your pockets are full.',2.5);return}st.salts++;st.found=(st.found||0)+1;
-  setTimeout(()=>{sfx.found();toast('Smelling salts',st.found===1?(coarse?'When she is within reach, tap Salts to crack it under her nose.':'When she is within reach, press F to crack it under her nose.'):`${st.salts} carried`)},450)}
- else setTimeout(()=>{sfx.empty();say(pick(['Empty. Old gauze and a rusted spoon.','Nothing. Just yellowed forms.','Empty, apart from a dead moth.','Only a broken thermometer.']),2.4)},400);
+  setTimeout(()=>{sfx.found();toast('Smelling salts',st.found===1?(coarse?'When she is within reach, tap Salts to crack it under her nose.':'When she is within reach, press F to crack it under her nose.'):`${st.salts} carried`)},800)}
+ else setTimeout(()=>{sfx.empty();say(pick(['Empty. Old gauze and a rusted spoon.','Nothing. Just yellowed forms.','Empty, apart from a dead moth.','Only a broken thermometer.']),2.4)},750);
  if(st.searched.length>=drawers.length)taskDone('salts');setTimeout(updHud,460)}
 function fitFuses(){if(st.power){return}if(!st.fuses){sfx.deny();say(st.fitted?`${st.fitted} of 3 fitted. Find the rest.`:'Three empty fuse sockets. Find the fuses first.',2.6);return}
  st.fitted+=st.fuses;st.fuses=0;meshes.genFuses.forEach((f,i)=>f.visible=i<st.fitted);sfx.click();
@@ -1085,7 +1088,7 @@ function toMenu(){document.body.classList.remove('ingame');mode='menu';hush();un
 function showBest(){try{const b=+localStorage.getItem('nr-best');if(b)$('best').textContent=`Best escape ${fmt(b)} · Sudden scares and flashing light`}catch(e){}}
 $('play').onclick=()=>startGame(null);
 $('cont').onclick=()=>{if(!ensure())return;startAudio();$('menu').hidden=true;if(st&&mode==='menu'&&canResume()){begin()}else{sessionSeen=true;startGame(saved)}};
-const VERSIONS=[['v1.11','Phones held upright are asked about Play sideways as soon as the game opens, Android gets a fullscreen button in sideways mode, the credit no longer overlaps, and bed hiding spots are marked with clean floor tape.'],['v1.10','A Play sideways button turns the game for you, so phones with rotation lock still play in landscape. Your game carries over, and the phone icon on the main menu turns it back upright.'],['v1.9','Phones play in landscape with a turn-your-phone prompt, smaller text on small screens, and no Find button for the optional salts.'],
+const VERSIONS=[['v1.12','Drawers now use real recorded sounds: a wooden drawer sliding open, then pushed shut.'],['v1.11','Phones held upright are asked about Play sideways as soon as the game opens, Android gets a fullscreen button in sideways mode, the credit no longer overlaps, and bed hiding spots are marked with clean floor tape.'],['v1.10','A Play sideways button turns the game for you, so phones with rotation lock still play in landscape. Your game carries over, and the phone icon on the main menu turns it back upright.'],['v1.9','Phones play in landscape with a turn-your-phone prompt, smaller text on small screens, and no Find button for the optional salts.'],
  ['v1.8','Cleaner corner buttons, version notes, a handwritten credit, clearer drawer sounds and a nurse who chases you round the desk.'],
  ['v1.7','An iron gate on the matron\'s office, a roller shutter that grinds open for the escape, and glowing fuses and keycard resting on real furniture.'],
  ['v1.6','A new ROUNDS logo, E to hide and leave, eleven different laughs and calmer pop-ups.'],
