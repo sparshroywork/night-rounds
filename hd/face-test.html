@@ -1,0 +1,21 @@
+<!doctype html><meta charset=utf8><title>Agnes face test</title><style>body{margin:0;background:#000;color:#ccc;font:13px system-ui}#b{position:fixed;left:8px;top:8px}button{margin:2px}canvas{display:block}</style><div id=b></div>
+<script type=module>
+import * as T from '../next/lib/three.nr.js';
+const q=new URLSearchParams(location.search),V=q.get('v')||Date.now(),{loadFace}=await import('./agnes-face.js?v='+V);
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.toneMapping=T.AgXToneMapping;R.toneMappingExposure=2.7;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;document.body.append(R.domElement);
+const sc=new T.Scene;sc.background=new T.Color(0x020304);const cam=new T.PerspectiveCamera(45,1,.05,60),amb=new T.HemisphereLight(0x8fb0c0,0x201810,.12);sc.add(amb);
+const torch=new T.SpotLight(0xffe2b8,19,17,.5,.85,1.1);torch.castShadow=true;torch.shadow.mapSize.set(1024,1024);torch.shadow.bias=-.0004;torch.shadow.normalBias=.004;torch.shadow.camera.near=.1;sc.add(torch,torch.target);
+const gl=new T.GLTFLoader;gl.setMeshoptDecoder(T.MeshoptDecoder);const tl=new T.TextureLoader,tex=(f,{srgb,an=1}={})=>tl.loadAsync('../assets/hd/'+f+'?v='+V).then(t=>{t.flipY=false;t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=an;return t});
+const [g,nd,nn]=await Promise.all([gl.loadAsync('../assets/hd/nurse.glb'),tex('nurse_d.webp',{srgb:true,an:8}),tex('nurse_n.jpg')]);sc.add(g.scene);let body;
+g.scene.traverse(o=>{if(!o.isMesh)return;const n=o.material.name==='nurse';o.material=new T.MeshStandardMaterial(n?{map:nd,normalMap:nn,roughness:.75,color:0xd2cec6,side:T.DoubleSide}:{color:0xb9b6a8,roughness:.8,side:T.DoubleSide});if(n)o.material.alphaTest=.38;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;if(o.name==='OldLady')body=o;else if(!q.has('hair'))o.visible=o.name!=='Hair'});
+const F=await loadFace({T,gl,tex,body,low:q.has('low'),url:'../assets/hd/face.glb?v='+V});body.parent.add(F.skin);const hb=g.scene.getObjectByName('head'),mount=new T.Group;g.scene.updateMatrixWorld(true);const inv=hb.matrixWorld.clone().invert();mount.applyMatrix4(inv);hb.add(mount);mount.add(F.node);
+const P={neutral:{grin:.0,jaw:0,wide:0,blink:0,brow:0,glow:.3},grin:{grin:1,jaw:0,wide:.8,blink:0,brow:.5,glow:.5},scream:{grin:.75,jaw:1.15,wide:1,blink:0,brow:1,glow:1},blink:{grin:.3,jaw:0,wide:0,blink:1,brow:0,glow:0}};
+let pose='grin',ang=0,dist=.62,light=1,tm=0;
+function place(a,d,l=1,h=.02){const c=new T.Vector3(0,1.468,.14);cam.position.set(Math.sin(a)*d,c.y+h,c.z+Math.cos(a)*d);cam.lookAt(c);torch.intensity=(d<1?4:19)*l;torch.position.copy(cam.position).add(new T.Vector3(.18,-.12,0));if(d<1)torch.position.y+=.22;torch.target.position.copy(c);torch.target.updateMatrixWorld()}
+const step=(p,s=.6)=>{F.set({...P[p],look:{x:0,y:0}});for(let i=0;i<s*60;i++)F.update(1/60,tm+=1/60)};
+const sheet=document.createElement('canvas');
+function shots(l,cols=3,w=520,h=600){sheet.width=cols*w;sheet.height=Math.ceil(l.length/cols)*h;const x=sheet.getContext('2d');R.setPixelRatio(1);R.setSize(w,h,false);cam.aspect=w/h;l.forEach(([p,a,d,li=1,fov=40,head=0],i)=>{hb.rotation.y=head;step(p);cam.fov=fov;cam.updateProjectionMatrix();amb.intensity=li>0?.12:.02;place(a,d,li);R.render(sc,cam);x.drawImage(R.domElement,(i%cols)*w,(i/cols|0)*h);x.fillStyle='#fff';x.fillText(p+' '+d+'m',(i%cols)*w+6,(i/cols|0)*h+14)});return new Promise(r=>sheet.toBlob(r,'image/jpeg',.9))}
+Object.assign(window,{T,F,g,body,shots,step,place,R,sc,cam,torch,amb,ready:true});
+for(const p in P)b.append(Object.assign(document.createElement('button'),{textContent:p,onclick(){pose=p}}));for(const[n,f]of Object.entries({'.62 m':()=>dist=.62,'2 m':()=>dist=2,'6 m':()=>dist=6,front:()=>ang=0,'3/4':()=>ang=.7,dark:()=>light=light?0:1}))b.append(Object.assign(document.createElement('button'),{textContent:n,onclick:f}));
+let last=0;R.setAnimationLoop(t=>{if(q.has('still'))return;const dt=Math.min(.05,(t-last)/1000||0);last=t;R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=45;cam.updateProjectionMatrix();F.set({...P[pose],look:{x:0,y:0}});F.update(dt,tm+=dt);place(ang,dist,light);R.render(sc,cam)});
+</script>

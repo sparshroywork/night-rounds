@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf8><title>Night Rounds sound test</title><style>body{font:14px system-ui;background:#111;color:#ccc;padding:16px}button{margin:3px;padding:6px 10px}</style>
+<h3>Night Rounds sound test</h3><p><button id=go>Start sound</button> mode <select id=mode><option>menu<option>play<option>paused</select> state <select id=st><option>patrol<option>search<option>chase</select> room <select id=rm><option>Ward A<option>Main corridor</select> <label><input type=checkbox id=wall>wall</label> <span id=out></span></p><div id=b></div>
+<script type=module>
+import{makeSound}from'../../hd/sound.js';window.makeSound=makeSound;const S=window.S=makeSound(),$=i=>document.getElementById(i);
+$('go').onclick=()=>S.init(false).then(()=>$('out').textContent='loaded, missing: '+(S.A.missing.join()||'none'));
+const P={x:3,z:0};for(const k in S.sfx){const e=document.createElement('button');e.textContent=k;e.onclick=()=>S.sfx[k](['creak','slam','rummage','gate','tube'].includes(k)?P:['hide','unhide'].includes(k)?'locker':undefined);$('b').append(e)}
+const b=$('b');for(const k of['patrol3','chase0','laugh'])b.append(Object.assign(document.createElement('button'),{textContent:'voice '+k,onclick:()=>k==='laugh'?S.cackle():S.mouth(k)}));
+for(const k of['pipe0','drip1','fardoor1','groan0','trolley','musicbox','ear0','low0','low2','wheeze0','wheeze1','mad0','hush0','hum0','hum2','wet0','scream0','scream1','scream2','laugh1','patrol8','spot8','lost4','patrol3w'])b.append(Object.assign(document.createElement('button'),{textContent:'far '+k,onclick:()=>S.play(k,{g:.5,rv:.3})}));
+for(const k of['patrol3','spot5','chase0','search4','stun3','lost1','caught2'])b.append(Object.assign(document.createElement('button'),{textContent:'possessed '+k,onclick:()=>S.mouth(k,1.25,1,true)}));for(const q of[0,.5,1])b.append(Object.assign(document.createElement('button'),{textContent:'glitch '+q,onclick:()=>S.glitch(q)}));
+let t=performance.now();setInterval(()=>{const n=performance.now(),d=(n-t)/1000;t=n;S.listener({x:0,y:1.6,z:0,fx:0,fy:0,fz:-1},{x:3,z:-3,state:$('st').value,wall:$('wall').checked});S.update(d,{mode:$('mode').value,state:$('st').value,dist:4,sus:0,power:true,stam:.5,sprint:false,hidden:false,room:$('rm').value,near:{generator:{x:-4,z:0},lamps:{x:0,z:-2}}})},50);
+// offline render of a scene: returns levels, never plays anything
+window.render=async(sec,events,frame,skip=0)=>{const c=new OfflineAudioContext(2,sec*44100,44100),X=makeSound({ctx:c});await X.init(false);const step=.1,todo=[...events].sort((a,b)=>a[0]-b[0]);
+ const tick=t=>{const f=frame(t);X.listener({x:0,y:1.6,z:0,fx:0,fy:0,fz:-1,...f.me},{x:0,z:-4,...f.her});X.update(step,{mode:'play',state:'patrol',dist:99,sus:0,power:false,stam:1,room:'Ward A',near:{},...f});while(todo.length&&todo[0][0]<=t+1e-6)todo.shift()[1](X)};
+ tick(0);for(let t=step;t<sec-.01;t+=step)c.suspend(t).then(()=>{tick(t);c.resume()});
+ const r=await c.startRendering(),a=r.getChannelData(0),b=r.getChannelData(1);let pk=0;for(let i=0;i<a.length;i++)pk=Math.max(pk,Math.abs(a[i]),Math.abs(b[i]));
+ const sum=(from,to)=>{let s=0,i=from*44100|0,n=Math.min(a.length,to*44100|0),k=0;for(;i<n;i++,k++)s+=a[i]*a[i]+b[i]*b[i];return+(10*Math.log10(s/k/2+1e-12)).toFixed(1)};
+ return{peak:+(20*Math.log10(pk+1e-9)).toFixed(2),rms:sum(skip,sec),sum,a,b,missing:X.A.missing,X}};
+</script>

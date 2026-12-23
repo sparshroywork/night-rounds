@@ -1,0 +1,52 @@
+<!doctype html><meta charset=utf8><title>Agnes test</title><style>body{margin:0;background:#000;color:#ccc;font:13px system-ui}#b{position:fixed;left:8px;top:8px}button{margin:2px}canvas{display:block}</style><div id=b></div><pre id=o style="position:fixed;left:8px;bottom:8px"></pre>
+<script type=module>
+import * as T from '../next/lib/three.nr.js';
+const q=new URLSearchParams(location.search),{loadAgnes}=await import('./agnes.js?v='+(q.get('v')||Date.now()));
+const W=1200,H=800,R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(innerWidth||W,innerHeight||H);R.toneMapping=T.AgXToneMapping;R.toneMappingExposure=2.7;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;document.body.append(R.domElement);
+const sc=new T.Scene();sc.background=new T.Color(0x020304);sc.fog=new T.FogExp2(0x04080a,.028);
+const cam=new T.PerspectiveCamera(70,1.5,.05,60),amb=new T.HemisphereLight(0x8fb0c0,0x201810,.12);sc.add(amb);
+const fl=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshStandardMaterial({color:0x4a5550,roughness:.6}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;sc.add(fl);sc.add(Object.assign(new T.GridHelper(60,120,0x222222,0x222222),{}));
+const torch=new T.SpotLight(0xffe2b8,19,17,.50,.85,1.1);torch.castShadow=true;torch.shadow.mapSize.set(1024,1024);torch.shadow.bias=-.0006;torch.shadow.normalBias=.02;sc.add(torch,torch.target);
+const gl=new T.GLTFLoader();gl.setMeshoptDecoder(T.MeshoptDecoder);const tl=new T.TextureLoader();
+const tex=(f,{srgb,an=1}={})=>tl.loadAsync('../assets/hd/'+f+'?v='+(q.get('v')||Date.now())).then(t=>{t.flipY=false;t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=an;return t});
+const A=await loadAgnes({T,gl,tex,low:q.has('low'),url:'../assets/hd/nurse.glb?v='+(q.get('v')||Date.now())});sc.add(A.group);
+const S={x:0,z:0,face:0,state:'patrol',spd:1.9,mode:'play',dist:5,t:0};
+const CASES={menu:['patrol',0,'menu'],idle:['patrol',0],patrol:['patrol',1.9],investigate:['investigate',2.9],search:['search',0],check:['check',0],checkwalk:['check',2.4],chase:['chase',4.4],stun:['stun',0],scare:['caught',0,'scare']};
+const set=n=>{const c=CASES[n];S.state=c[0];S.spd=c[1];S.mode=c[2]||'play';S.name=n};
+const tick=dt=>{S.t+=dt;let v=S.spd;if(S.name==='stun'){S.e=(S.e||0)+dt;v=-.55*Math.max(0,1-S.e/1.2)}else S.e=0;S.x+=Math.sin(S.face)*v*dt;S.z+=Math.cos(S.face)*v*dt;S.px=cam.position.x;S.pz=cam.position.z;return A.update(dt,S)};
+const run=(n,t,dt=1/60)=>{if(S.name===n){set('idle');for(let i=0;i<40;i++)tick(dt)}set(n);for(let i=0;i<t/dt;i++)tick(dt)};
+const hp=new T.Vector3;
+// view: angle round her (0 front), distance, height, aim height
+function look(a,d,h=1.6,y=.95,light=1){A.headPos(hp);const f=S.face+a;cam.position.set(S.x+Math.sin(f)*d,h,S.z+Math.cos(f)*d);if(y==='face'){cam.position.set(hp.x+Math.sin(f)*d,hp.y+h,hp.z+Math.cos(f)*d);cam.lookAt(hp)}else cam.lookAt(S.x,y,S.z);
+  torch.intensity=19*light;torch.position.copy(cam.position).add(new T.Vector3(.18,-.12,0));if(y==='face')torch.target.position.copy(hp);else torch.target.position.set(S.x,y,S.z);torch.target.updateMatrixWorld()}
+// contact sheet: [[case,seconds,angle,distance,height,aim,light],...]
+const scareCam=()=>{const f=S.face;cam.position.set(S.x+Math.sin(f)*.62,1.7,S.z+Math.cos(f)*.62);A.headPos(hp);cam.lookAt(hp);torch.intensity=4;torch.position.copy(cam.position).add(new T.Vector3(.18,-.12,0));torch.target.position.copy(hp);torch.target.updateMatrixWorld()};
+const post=async n=>(await fetch('http://127.0.0.1:8097/'+n,{method:'POST',body:await send()})).text();
+const sheet=document.createElement('canvas');
+function shots(list,cols=4,w=400,h=400,fov=45){const rows=Math.ceil(list.length/cols);sheet.width=cols*w;sheet.height=rows*h;const x=sheet.getContext('2d');R.setPixelRatio(1);R.setSize(w,h,false);cam.aspect=w/h;
+  list.forEach((l,i)=>{if(l[0])run(l[0],l[1]);cam.fov=l[7]||fov;cam.updateProjectionMatrix();if(l[8])l[8]();else look(l[2],l[3],l[4],l[5],l[6]??1);R.render(sc,cam);x.drawImage(R.domElement,(i%cols)*w,(i/cols|0)*h,w,h);x.fillStyle='#fff';x.font='13px sans-serif';x.fillText(l[0]||'',(i%cols)*w+6,(i/cols|0)*h+16)});return sheet}
+async function send(name){const b=await new Promise(r=>sheet.toBlob(r,'image/jpeg',.88));return b}
+// ---- measurements: skinned vertices of the soles while a foot is down, arms against the trunk
+function sole(){const m=A.debug.body,g=m.geometry,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,b=m.skeleton.bones.map(o=>o.name),out={L:[],R:[],arm:[],trunk:[]};
+  for(let i=0;i<si.count;i++){let bn='',w=0;for(let k=0;k<4;k++){const x=sw.getComponent(i,k);if(x>w){w=x;bn=b[si.getComponent(i,k)]}}
+    if(/^(foot|toe)L/.test(bn))out.L.push(i);else if(/^(foot|toe)R/.test(bn))out.R.push(i);else if(/^(f_|thumb|hand|forearm)/.test(bn))out.arm.push([i,bn]);else if(/^(hips|Bone|chest|thigh|shin|neck|head)/.test(bn))out.trunk.push(i)}return out}
+let SL;const tv=new T.Vector3,vert=(i,o)=>{A.debug.body.getVertexPosition(i,o);return o.applyMatrix4(A.debug.body.matrixWorld)};
+function slide(v,name,secs=6){SL??=sole();const save=CASES[name][1];CASES[name][1]=v;S.x=S.z=0;run(name,3);const dt=1/120,sum={L:0,R:0},n={L:0,R:0};let steps=0,low=9,high=-9,gap=0,air=0,N=0,worst=0,prev={L:null,R:null},acc={L:0,R:0};
+  for(let k=0;k<secs/dt;k++){if(tick(dt))steps++;let mn=9;for(const f of A.debug.feet){const L=f.n,pts=SL[L].map(i=>vert(i,new T.Vector3));let j=0;pts.forEach((p,i)=>{if(p.y<pts[j].y)j=i});mn=Math.min(mn,pts[j].y);
+      if(!f.air){low=Math.min(low,pts[j].y);high=Math.max(high,pts[j].y);if(prev[L]){acc[L]+=Math.hypot(pts[j].x-prev[L][j].x,pts[j].z-prev[L][j].z)}prev[L]=pts}else{if(prev[L]){sum[L]+=acc[L];n[L]++;worst=Math.max(worst,acc[L]);acc[L]=0}prev[L]=null}
+      gap=Math.max(gap,f.air?0:A.debug.err[f.s>0?0:1])}
+    N++;if(A.debug.feet.every(f=>f.air))air++}
+  CASES[name][1]=save;return{v,name,slideCm:+((sum.L+sum.R)/(n.L+n.R)*100).toFixed(2),worstCm:+(worst*100).toFixed(2),stepsPerS:+(steps/secs).toFixed(2),soleLowCm:+(low*100).toFixed(1),soleHighCm:+(high*100).toFixed(1),legShortCm:+(gap*110).toFixed(1),airShare:+(air/N).toFixed(2)}}
+// arm vertices inside the trunk: trunk outline per 4 cm of height as 24 radii round its middle
+function inside(name,secs=5){SL??=sole();S.x=S.z=0;run(name,name==='stun'||name==='scare'?.02:1.5);let worst=0,frames=0,bad=0,who='';const every=.1;
+  for(let t=0;t<secs;t+=every){for(let i=0;i<6;i++)tick(every/6);const inv=A.group.matrixWorld.clone().invert(),sl={};
+    const T_=SL.trunk.map(i=>vert(i,new T.Vector3).applyMatrix4(inv));for(const p of T_){const k=Math.floor(p.y/.04);(sl[k]??=[]).push(p)}
+    for(const k in sl){const a=sl[k];let cx=0,cz=0;for(const p of a){cx+=p.x;cz+=p.z}cx/=a.length;cz/=a.length;const r=new Array(24).fill(0);for(const p of a){const j=Math.floor((Math.atan2(p.z-cz,p.x-cx)/6.28319+1)*24)%24;r[j]=Math.max(r[j],Math.hypot(p.x-cx,p.z-cz))}sl[k]={cx,cz,r}}
+    let mx=0,w='';for(const[i,bn]of SL.arm){const p=vert(i,tv).applyMatrix4(inv),s=sl[Math.floor(p.y/.04)];if(!s)continue;const j=Math.floor((Math.atan2(p.z-s.cz,p.x-s.cx)/6.28319+1)*24)%24,d=s.r[j]-Math.hypot(p.x-s.cx,p.z-s.cz);if(d>mx){mx=d;w=bn+'@'+p.y.toFixed(2)}}
+    frames++;if(mx>.01)bad++;if(mx>worst){worst=mx;who=w}}
+  return{name,worstCm:+(worst*100).toFixed(1),framesOver1cm:bad+'/'+frames,who}}
+Object.assign(window,{scareCam,post,T,A,S,sc,cam,R,amb,torch,set,tick,run,look,shots,send,sheet,slide,inside,CASES,ready:true});
+let ang=0,dist=2.6,live=true,close=false,last=0;for(const n in CASES)b.append(Object.assign(document.createElement('button'),{textContent:n,onclick(){S.e=0;set(n);if(n==='scare')close=true}}));
+for(const[n,f]of Object.entries({front:()=>{ang=0;close=false},side:()=>{ang=1.57;close=false},'3/4':()=>{ang=.7;close=false},back:()=>{ang=3.1;close=false},close:()=>close=!close,measure:()=>{o.textContent=[[1.9,'patrol'],[2.4,'checkwalk'],[2.9,'investigate'],[4.1,'chase'],[4.4,'chase']].map(a=>JSON.stringify(slide(...a))).join('\n')}}))b.append(Object.assign(document.createElement('button'),{textContent:n,onclick:f}));
+set('patrol');R.setAnimationLoop(t=>{if(q.has('still'))return;const dt=Math.min(.05,(t-last)/1000||0);last=t;tick(dt);R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=70;cam.updateProjectionMatrix();close?look(ang,.5,.03,'face'):look(ang,dist);R.render(sc,cam)});
+</script>

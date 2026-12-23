@@ -2,6 +2,8 @@
 
 Read this first. It was written at the end of the cloud session that built the 2.0 test build.
 
+> **Update, 24 Dec 2026:** v2.0 is live: the older game with new graphics, Agnes and sound (`index.html` + `hd/` + `assets/hd/`). The one-ward build in `next/` is shelved, so most of this note is history. Next: a more realistic calm Agnes for the landing page (`tools/blender/agnes_human.py`, MakeHuman/MPFB), then swap her into `hd/reveal.js`.
+
 ## First steps in the new chat
 The owner wants the whole project in the existing folder named **games** on this laptop, and Blender work done here because it is faster.
 1. Find the `games` folder and look at what is already in it. Don't overwrite or delete anything there.
