@@ -1,4 +1,5 @@
-exec(open('nurse.py').read())
+import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from kit import *
+exec(open(HERE+'nurse.py').read())
 import time
 S=math.sin;C_=math.cos;T2=2*math.pi
 def lerp(a,b,k):
@@ -76,8 +77,8 @@ for m in D.materials:
     if m.name=='nurse':
         for nd in list(m.node_tree.nodes):
             if nd.type=='TEX_IMAGE':m.node_tree.nodes.remove(nd)
-O='/home/user/night-rounds/next/assets/'
-bpy.ops.export_scene.gltf(filepath=O+'nurse.glb',export_format='GLB',export_animation_mode='ACTIONS',export_force_sampling=True,export_optimize_animation_size=True,export_image_format='NONE',export_yup=True)
+O=WORK
+bpy.ops.export_scene.gltf(filepath=O+'nurse_raw.glb',export_format='GLB',export_animation_mode='ACTIONS',export_force_sampling=True,export_optimize_animation_size=True,export_image_format='NONE',export_yup=True)
 from PIL import Image
-Image.open(B+'bl/nurse_d.png').save(O+'nurse_d.jpg',quality=84);Image.open(B+'bl/nurse_n.png').save(O+'nurse_n.jpg',quality=86)
+Image.open(B+'nurse_d.png').save(O+'nurse_d.jpg',quality=84);Image.open(B+'nurse_n.png').save(O+'nurse_n.jpg',quality=86)
 import os;print({f:os.path.getsize(O+f)//1024 for f in os.listdir(O)},'total',round(time.time()-t0,1))

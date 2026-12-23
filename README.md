@@ -18,7 +18,7 @@ On phones: left stick to move, drag the right side to look.
 A separate one-ward prototype at https://sparshroywork.github.io/night-rounds/next/. It doesn't change the main game. A bell rings, Sister Agnes counts her patients, and you get into an empty bed and match its chart.
 - `next/index.html`, `next/game.js`: page and game. Add `?q=0`, `1` or `2` for fast, medium or best picture.
 - `next/assets/`: level, nurse and light maps, made in Blender from the CC0 sources below.
-- `tools/blender/`: the Python scripts that built and lit the level and animated the nurse. Kept for reference; their paths point at the original build folder.
+- `tools/`: Blender scripts that build and light the level, and automated test players. See [HANDOVER.md](HANDOVER.md).
 - `next/lib/`: the parts of three.js r188 the game uses, bundled.
 
 ## Credits

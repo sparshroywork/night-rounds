@@ -1,5 +1,5 @@
-import sys
-src=open('level.py').read();exec(src)
+import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from kit import *
+exec(open(HERE+'level.py').read())
 Q=2048
 def sel(os_):
     for o in C.selected_objects:o.select_set(False)
@@ -16,9 +16,9 @@ for o in PROPS:
 sc.render.bake.margin=6;sc.cycles.use_denoising=False;sc.cycles.use_adaptive_sampling=False
 
 c=sc.cycles;c.use_light_tree=False;c.sample_clamp_indirect=1.5
-SPP=int(sys.argv[1])
+SPP=int(ARGS[0]) if ARGS else 96
 for g,Ls in(('A',LA),('B',LB)):
     for l in LA+LB:l.hide_render=l not in Ls
     w.node_tree.nodes['Background'].inputs[1].default_value=.22 if g=='A' else 0
     c.samples=SPP;t=time.time();sel([SH]);bpy.ops.object.bake(type='DIFFUSE',pass_filter={'DIRECT','INDIRECT'},target='IMAGE_TEXTURES')
-    a=np.empty(Q*Q*4,dtype=np.float32);im.pixels.foreach_get(a);np.save(B+f'../gfx/lm{g}.npy',a.reshape(Q,Q,4)[::-1,:,:3].astype('f2'));print('BAKED',g,round(time.time()-t,1),flush=True)
+    a=np.empty(Q*Q*4,dtype=np.float32);im.pixels.foreach_get(a);np.save(B+f'lm{g}.npy',a.reshape(Q,Q,4)[::-1,:,:3].astype('f2'));print('BAKED',g,round(time.time()-t,1),flush=True)

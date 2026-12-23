@@ -1,0 +1,4 @@
+tools/blender/work/
+node_modules/
+tools/tests/.run*
+__pycache__/

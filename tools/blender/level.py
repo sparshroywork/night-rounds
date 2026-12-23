@@ -1,8 +1,8 @@
 import bpy,bmesh,math,random,json,os,sys,time
 import numpy as np
 from mathutils import Vector,Matrix,Euler
-B='/tmp/claude-0/s/371843600030/scratchpad/bl/';PH=B+'../ph2/src/';SRC=B+'src/mod/'
-PREV='prev' in sys.argv;T0=time.time();random.seed(7)
+B=WORK;PH=SRC=WORK+'src/mod/'
+T0=time.time();random.seed(7)
 bpy.ops.wm.read_factory_settings(use_empty=True);D=bpy.data;C=bpy.context;col=C.scene.collection
 H=3.4
 def link(o):col.objects.link(o);return o
@@ -260,4 +260,4 @@ light('POINT',(18.78,-1.6,2.62),2.2,(.12,1,.38),LA,.06)
 light('AREA',(8.5,-1.6,H-.16),22,COLD,LB,tgt=(8.5,-1.6,0),sx=1.2,sy=.12)
 light('POINT',(4.9,-5.1,2.55),12,WARM,LB,.04)
 w=D.worlds.new('w');C.scene.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.10,.16,.30,1);w.node_tree.nodes['Background'].inputs[1].default_value=.22
-sc=C.scene;sc.render.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.max_bounces=5;sc.view_settings.view_transform='AgX';sc.cycles.use_denoising=True
+sc=C.scene;sc.render.engine='CYCLES';use_gpu(sc);sc.cycles.max_bounces=5;sc.view_settings.view_transform='AgX';sc.cycles.use_denoising=True

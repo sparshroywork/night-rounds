@@ -1,6 +1,7 @@
-exec(open('level.py').read())
-Q=int(sys.argv[1]) if len(sys.argv)>1 else 1024;SP=int(sys.argv[2]) if len(sys.argv)>2 else 24
-OUT='/home/user/night-rounds/next/assets/';tt=time.time()
+import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from kit import *
+exec(open(HERE+'level.py').read())
+Q=2048;SP=int(ARGS[0]) if ARGS else 24
+OUT=ASSETS;tt=time.time()
 def sel(os_,act=None):
     for o in C.selected_objects:o.select_set(False)
     for o in os_:o.select_set(True)
@@ -42,8 +43,7 @@ for g,Ls in(('A',LA),('B',LB)):
     for l in LA+LB:l.hide_render=l not in Ls
     w.node_tree.nodes['Background'].inputs[1].default_value=.22 if g=='A' else 0
     for n in nodes:n.image=imgs[g]
-    sc.cycles.samples=SP;sel([SH]);t=time.time();bpy.ops.object.bake(type='DIFFUSE',pass_filter={'DIRECT','INDIRECT'},target='IMAGE_TEXTURES')
-    print('shell',g,round(time.time()-t,1),flush=True)
+    # walls.py bakes the walls; this script only lights the props and exports
     for o in BAKE:
         for i in range(max(1,len(o.data.materials))):
             if len(o.data.materials):o.data.materials[i]=grey
@@ -57,9 +57,6 @@ for g,Ls in(('A',LA),('B',LB)):
 # ---- encode: sqrt with a shared scale
 SC={'A':3.0,'B':2.0}
 from PIL import Image,ImageFilter
-for g in'AB':
-    a=np.empty(Q*Q*4,dtype=np.float32);imgs[g].pixels.foreach_get(a);a=a.reshape(Q,Q,4)[::-1,:,:3];np.save(B+f'lm{g}.npy',a.astype('f2'))
-    print(g,'p50',np.percentile(a[a.sum(-1)>0],50),'p99',np.percentile(a,99),'max',a.max())
 def get(me,n):
     v=np.empty(len(me.vertices)*4,dtype=np.float32);me.color_attributes[n].data.foreach_get('color',v);return v.reshape(-1,4)[:,:3]
 k=len(mp.vertices)//len(PR);pa=get(mp,'LA').reshape(len(PR),k,3).mean(1);pb_=get(mp,'LB').reshape(len(PR),k,3).mean(1)

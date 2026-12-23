@@ -1,7 +1,7 @@
-import bpy,math,sys,numpy as np
+import bpy,math,numpy as np
 from mathutils import Vector,Euler,Matrix,Quaternion
-B='/tmp/claude-0/s/371843600030/scratchpad/'
-bpy.ops.wm.open_mainfile(filepath=B+'oga/oldlady-v2.blend',load_ui=False,use_scripts=False)
+B=WORK
+bpy.ops.wm.open_mainfile(filepath=B+'src/oldlady-v2.blend',load_ui=False,use_scripts=False)
 D=bpy.data
 A=D.objects['Armature'];body=D.objects['OldLady'];hair=D.objects['Hair']
 for o in list(D.objects):
@@ -33,12 +33,12 @@ def make_tex():
     blob(.706,.222,.018,.014,(.42,.24,.24),.45)
     eye=(u>.885)&(v>.57)&(v<.69);o=np.where(eye[...,None],np.clip(a*np.array([.95,.92,.86]),0,1),o)
     return np.clip(o,0,1)
-o=make_tex();im=Image.fromarray((o*255).astype('u1'));im.save(B+'bl/nurse_d.png')
-Image.fromarray((arr('oldlady-norm.png')[...,:3]*255).astype('u1')).resize((1024,1024),Image.LANCZOS).save(B+'bl/nurse_n.png')
+o=make_tex();im=Image.fromarray((o*255).astype('u1'));im.save(B+'nurse_d.png')
+Image.fromarray((arr('oldlady-norm.png')[...,:3]*255).astype('u1')).resize((1024,1024),Image.LANCZOS).save(B+'nurse_n.png')
 def mat(name,alpha=False):
     m=D.materials.new(name);m.use_nodes=True;nt=m.node_tree;p=nt.nodes['Principled BSDF'];p.inputs['Roughness'].default_value=.82
-    t=nt.nodes.new('ShaderNodeTexImage');t.image=D.images.load(B+'bl/nurse_d.png');nt.links.new(t.outputs[0],p.inputs['Base Color'])
-    n=nt.nodes.new('ShaderNodeTexImage');n.image=D.images.load(B+'bl/nurse_n.png');n.image.colorspace_settings.name='Non-Color';nm=nt.nodes.new('ShaderNodeNormalMap');nt.links.new(n.outputs[0],nm.inputs['Color']);nt.links.new(nm.outputs[0],p.inputs['Normal'])
+    t=nt.nodes.new('ShaderNodeTexImage');t.image=D.images.load(B+'nurse_d.png');nt.links.new(t.outputs[0],p.inputs['Base Color'])
+    n=nt.nodes.new('ShaderNodeTexImage');n.image=D.images.load(B+'nurse_n.png');n.image.colorspace_settings.name='Non-Color';nm=nt.nodes.new('ShaderNodeNormalMap');nt.links.new(n.outputs[0],nm.inputs['Color']);nt.links.new(nm.outputs[0],p.inputs['Normal'])
     return m
 M=mat('nurse');
 for ob in(body,hair):ob.data.materials.clear();ob.data.materials.append(M)
