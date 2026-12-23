@@ -17,7 +17,7 @@ function pan(x,y,z,ref,roll,flat){const p=A.x.createPanner();p.panningModel=TOUC
 // one-shots: kept in a list so a restart can stop them, unplugged when they finish
 function once(s,ns,t=0,end){A.live.add(s);s.onended=()=>{A.live.delete(s);s.disconnect();for(const n of ns)n.disconnect()};s.start(t,s.buffer?Math.random()*(s.loop?1.5:0):undefined);if(end)s.stop(end);return s}
 function hushAll(){for(const s of A.live)quiet(()=>s.stop());A.vs=A.lg=null;A.vEnd=0;A.ev=5;A.st='';A.ho=false;A.scr=0}
-function audio(){if(A.x){quiet(()=>A.x.resume());hushAll();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{wire(new C())}catch(er){console.warn('No sound:',er);A.x=A.m=null}}
+function audio(){if(A.x){quiet(()=>A.x.resume());hushAll();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;let x;try{wire(x=new C())}catch(er){console.warn('No sound:',er);A.x=A.m=null;x&&quiet(()=>x.close())}}
 function wire(x){A.x=x;const G1=(v,o)=>{const g=x.createGain();g.gain.value=v;o&&g.connect(o);return g},LP=(f,o,t='lowpass',q=.5)=>{const b=x.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;o&&b.connect(o);return b};
  // master: gentle compressor, then a curve that is straight up to .6 and can never pass .93
  const lim=x.createWaveShaper(),cv=new Float32Array(8193);for(let i=0;i<8193;i++){const v=(i/4096-1)*4,m=Math.abs(v);cv[i]=Math.sign(v)*(m<.6?m:.6+.33*Math.tanh((m-.6)/.33))}lim.curve=cv;lim.connect(x.destination);
@@ -46,7 +46,7 @@ function wire(x){A.x=x;const G1=(v,o)=>{const g=x.createGain();g.gain.value=v;o&
  // breath: a throat (two bands) and a wet rattle under it
  A.br=G1(0,A.np);A.bf=LP(620,G1(1.5,A.br),'bandpass',1.6);A.bg=LP(1700,G1(.7,A.br),'bandpass',2.2);loop(n,A.bf);loop(n,A.bg,.83);
  A.ra=G1(0,A.np);const am=G1(0,LP(520,A.ra,'bandpass',1.1)),lf=x.createOscillator();lf.type='sawtooth';lf.frequency.value=27;lf.connect(am.gain);lf.start();loop(n,am,.6);A.lf=lf;A.bp=0;A.bk=.27;
- const load=(k,u)=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((s,f)=>x.decodeAudioData(b,s,f))).then(b=>{A.b[k]=b;b.lv=1;if(VO[k]||k.startsWith('laugh')){// bring every line to the same loudness, counting only the parts where she speaks
+ const load=(k,u)=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((s,f)=>quiet(()=>{const q=x.decodeAudioData(b,s,f);return q&&q.catch(f)}))).then(b=>{A.b[k]=b;b.lv=1;if(VO[k]||k.startsWith('laugh')){// bring every line to the same loudness, counting only the parts where she speaks
    const d=b.getChannelData(0);let e=0,c=0;for(let i=0;i<d.length;i+=3){const v=d[i]*d[i];if(v>.0009){e+=v;c++}}b.lv=c?clamp(.2/Math.sqrt(e/c),.4,2):1}
   if(k==='music'){A.mg=G1(0,A.dk);loop(b,A.mg)}}).catch(()=>{});
  const a='../assets/audio/';load('music',a+'music_game.mp3');for(const k of['drawer_open','drawer_close','step1','step2','step3','step4','step5','step6','laugh0','laugh3','laugh7'])load(k,a+k+'.mp3');
@@ -75,12 +75,12 @@ function scare(){const x=A.x;if(!x)return;const w=x.currentTime,g=x.createGain()
  for(const f of[587,622,881,932,1319,1397]){const o=x.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(f*.8,w);o.frequency.exponentialRampToValueAtTime(f*1.03,w+.07);o.frequency.linearRampToValueAtTime(f*1.1,w+1.3);o.connect(h);once(o,--k?[]:[h,g],w,w+1.4)}
  hiss(0,.3,1800,.5,.5,A.m);tone(62,0,.9,.8,'triangle',A.m);tone(41,0,1.1,.6,'sine',A.m);tone(128,0,.25,.5,'triangle',A.m);A.scr=1.3}
 // something else in the building, somewhere far off
-function far(){const a=rnd(0,6.283),r=rnd(6,11),p=pan(P.x+Math.sin(a)*r,rnd(.5,3.2),P.z+Math.cos(a)*r,5,.5),k=A.last=pick((A.rm==='corridor'?['pipe','knock','groan','drip']:['pipe','creak','knock','groan']).filter(q=>q!==A.last));p.connect(A.dk);p.connect(A.wet);
+function far(){if(!A.x)return;const a=rnd(0,6.283),r=rnd(6,11),p=pan(P.x+Math.sin(a)*r,rnd(.5,3.2),P.z+Math.cos(a)*r,5,.5),k=A.last=pick((A.rm==='corridor'?['pipe','knock','groan','drip']:['pipe','creak','knock','groan']).filter(q=>q!==A.last));p.connect(A.dk);p.connect(A.wet);
  const x=A.x,z=x.createBufferSource();z.buffer=A.noise;z.loop=true;const mu=x.createGain();mu.gain.value=0;z.connect(mu);mu.connect(p);once(z,[mu,p],x.currentTime,x.currentTime+6);
  if(k==='pipe'){let t=0;const f=rnd(170,300);for(let i=0,n=1+Math.random()*4|0;i<n;i++,t+=rnd(.18,.75)){const v=rnd(.05,.11);for(const[m,q,d]of[[1,1,.5],[2.76,.6,.35],[5.4,.3,.2]])tone(f*m,t,d,v*q,'sine',p);hiss(t,.03,900,v*.6,1,p)}}
  else if(k==='knock'){let t=0;for(let i=0,n=pick([1,2,3,3]);i<n;i++,t+=rnd(.36,.5)){tone(92,t,.2,.3,'triangle',p);tone(181,t,.1,.14,'sine',p);hiss(t,.06,300,.16,1,p)}}
  else if(k==='drip'){for(let i=0;i<3;i++)tone(rnd(900,1300),i*rnd(.8,1.1),.09,.09,'sine',p)}
- else{const o=x.createOscillator(),f=x.createBiquadFilter(),g=x.createGain(),w=x.currentTime,d=k==='creak'?rnd(.7,1.5):rnd(2.4,3.8),f0=k==='creak'?rnd(24,42):rnd(58,76);o.type='sawtooth';o.frequency.setValueAtTime(f0,w);o.frequency.linearRampToValueAtTime(f0*rnd(1.2,1.6),w+d*.6);o.frequency.linearRampToValueAtTime(f0*.9,w+d);f.type='bandpass';f.frequency.value=k==='creak'?rnd(700,1100):rnd(200,300);f.Q.value=k==='creak'?5:4;g.gain.setValueAtTime(0,w);g.gain.linearRampToValueAtTime(k==='creak'?.8:.5,w+d*.4);g.gain.linearRampToValueAtTime(0,w+d);o.connect(f);f.connect(g);g.connect(p);once(o,[f,g],w,w+d+.05)}}
+ else{const o=x.createOscillator(),f=x.createBiquadFilter(),g=x.createGain(),w=x.currentTime,d=k==='creak'?rnd(.7,1.5):rnd(2.4,3.8),f0=k==='creak'?rnd(24,42):rnd(58,76);o.type='sawtooth';o.frequency.setValueAtTime(f0,w);o.frequency.linearRampToValueAtTime(f0*rnd(1.2,1.6),w+d*.6);o.frequency.linearRampToValueAtTime(f0*.9,w+d);f.type='bandpass';f.frequency.value=k==='creak'?rnd(700,1100):rnd(200,300);f.Q.value=k==='creak'?5:4;g.gain.setValueAtTime(0,w);g.gain.linearRampToValueAtTime(k==='creak'?.8:.28,w+d*.4);g.gain.linearRampToValueAtTime(0,w+d);o.connect(f);f.connect(g);g.connect(p);once(o,[f,g],w,w+d+.05)}}
 // Brahms, Wiegenlied. [note, quarter-beat]
 const LUL=[[64,0],[64,.5],[67,1],[64,2.5],[64,3],[67,4],[64,6],[67,6.5],[72,7],[71,8],[69,9.5],[69,10],[67,11],[62,12],[64,12.5],[65,13],[62,14],[62,15],[64,15.5],[65,16],[62,18],[65,18.5],[71,19],[69,19.5],[67,20],[71,21],[72,22]];
 function hushLul(){const g=A.lg;if(!g)return;A.lg=null;g.g.gain.setTargetAtTime(0,A.x.currentTime,.12);for(const s of g.s)quiet(()=>s.stop(A.x.currentTime+.7))}
