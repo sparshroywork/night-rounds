@@ -14,7 +14,15 @@ On phones: left stick to move, drag the right side to look.
 - `index.html`: the whole game (Three.js r128 from cdnjs, GLTFLoader from jsDelivr)
 - `matron.json`, `matron-skin.jpg`, `matron-norm.jpg`: the matron model (glTF)
 
+## Version 2.0 test build (`next/`)
+A separate one-ward prototype at https://sparshroywork.github.io/night-rounds/next/. It doesn't change the main game. A bell rings, Sister Agnes counts her patients, and you get into an empty bed and match its chart.
+- `next/index.html`, `next/game.js`: page and game. Add `?q=0`, `1` or `2` for fast, medium or best picture.
+- `next/assets/`: level, nurse and light maps, made in Blender from the CC0 sources below.
+- `tools/blender/`: the Python scripts that built and lit the level and animated the nurse. Kept for reference; their paths point at the original build folder.
+- `next/lib/`: the parts of three.js r188 the game uses, bundled.
+
 ## Credits
+- 2.0 test build: textures and models from [Poly Haven](https://polyhaven.com) (CC0). The nurse is CDmir's "Old lady" with new textures, cap and animation.
 - Matron model: ["Old lady" by CDmir](https://opengameart.org/content/old-lady), CC0, recoloured as a nurse's uniform.
 - [three.js](https://threejs.org), MIT licence.
 - Wall, floor, ceiling and locker textures and the models (bed, desk, generator, lights, cabinets, wheelchairs, shelves, nightstands, trolleys, chairs, crutches, bins, boxes, extinguishers, suitcases, clocks, the iron gate on the matron's office, the painted drawer cabinet, the ambulance bay roller shutter and more): [Poly Haven](https://polyhaven.com) (CC0), resized for the web.

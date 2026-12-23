@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Night Rounds 2.0 test build</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Permanent+Marker&family=Archivo:wght@400;600;800&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#050707;overflow:hidden;color:#f0ecdd;font-family:Archivo,system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+:root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--y:#e8c25a}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--y);outline-offset:3px}
+#g,#c{position:fixed;inset:0;width:100%;height:100%}#c{display:block;touch-action:none}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.62) 100%)}
+#lid{position:fixed;inset:0;pointer-events:none;background:#000;opacity:0}
+#hold{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;box-shadow:inset 0 0 22vmin 6vmin rgba(20,34,52,.95)}
+.scr{position:fixed;inset:0;display:none;z-index:20;padding:calc(18px + var(--st)) calc(24px + var(--sr)) calc(18px + var(--sb)) calc(24px + var(--sl));overflow:auto}
+.scr.on{display:grid;place-items:center}
+.pan{width:min(760px,100%);display:grid;gap:16px}
+h1{font:400 clamp(38px,8vw,84px)/.95 'Permanent Marker',cursive;letter-spacing:-.01em}
+h2{font:400 clamp(28px,5vw,46px)/1 'Permanent Marker',cursive}
+.by{font-size:13px;color:#a9b0a2}
+.ico{width:48px;height:48px;flex:none;border:1px solid #6b6d5c;border-radius:3px;display:inline-grid;place-items:center}.ico svg,.fsBtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fsBtn .exit,.fs .fsBtn .enter{display:none}.fs .fsBtn .exit{display:inline}.nofs .fsBtn{display:none!important}
+.mu .won{display:none}body:not(.mu) .woff{display:none}
+p{line-height:1.5;font-size:15.5px;color:#cfd3c6;max-width:62ch}
+.go{justify-self:start;min-height:52px;padding:0 30px;background:var(--y);color:#141003;font-weight:800;font-size:16px;border-radius:3px}
+.go:disabled{background:#3b3827;color:#9d977f;cursor:default}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.alt{min-height:48px;padding:0 18px;border:1px solid #6b6d5c;border-radius:3px;font-weight:600;font-size:15px}
+#start{background:linear-gradient(90deg,rgba(4,6,6,.94) 0,rgba(4,6,6,.72) 52%,rgba(4,6,6,.1) 100%)}#start.on{place-items:center start}
+#start .pan{width:min(560px,100%)}
+ol{padding:0;list-style:none;display:grid;gap:12px;counter-reset:n}
+ol li{display:grid;grid-template-columns:34px 1fr;counter-increment:n;line-height:1.42;font-size:15.5px;color:#cfd3c6}
+ol li:before{content:counter(n);font:400 24px/1 'Permanent Marker';color:var(--y)}ol b{color:#fff}
+#help,#pause,#end{background:rgba(4,6,6,.93)}
+#side{display:none}.touch.canside #side{display:block}
+#keys{font-size:14px;color:#a9b0a2;display:flex;flex-wrap:wrap;gap:8px 16px}#keys span{white-space:nowrap}kbd{font:600 13px Archivo;border:1px solid #6b6d5c;border-radius:3px;padding:2px 7px;color:#f0ecdd}
+/* in-game */
+.hud{position:fixed;z-index:5;pointer-events:none;display:none}.play .hud{display:block}
+#tl{left:calc(16px + var(--sl));top:calc(14px + var(--st));max-width:min(330px,44vw);text-shadow:0 1px 4px #000}
+#clk{font:400 21px/1.1 'Special Elite',monospace}#bell{font-size:14px;color:#c9cdbf;margin-top:3px}#bell.now{color:var(--y);font-weight:600}
+#obj{margin-top:9px;font-size:14.5px;line-height:1.35}
+#papers{display:flex;gap:6px;margin-top:9px}#papers i{font:600 13px Archivo;padding:4px 8px;border:1px dashed #757a6b;color:#a9b0a2;border-radius:2px}#papers i.got{text-shadow:none;border:1px solid var(--y);background:var(--y);color:#141003}
+#tr{right:calc(16px + var(--sr));top:calc(14px + var(--st));text-align:right;text-shadow:0 1px 4px #000}
+#tr button{pointer-events:auto;width:44px;height:44px;border:1px solid rgba(240,236,221,.4);border-radius:50%;background:rgba(5,7,7,.45);margin-left:8px}#tr svg{width:20px;height:20px;fill:none;stroke:#f0ecdd;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+#ag{margin-top:10px;font-size:13.5px}#ag b{font-weight:800}#agb{width:130px;height:5px;background:rgba(240,236,221,.2);margin:5px 0 0 auto;position:relative}#agb i{position:absolute;inset:0 auto 0 0;background:#8fb3c4;width:0;transition:background .4s}#agb:after{content:'';position:absolute;left:40%;top:-3px;bottom:-3px;width:1px;background:#f0ecdd;box-shadow:45px 0 0 #f0ecdd}
+#dot{left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:rgba(240,236,221,.75)}
+#use{left:50%;top:57%;transform:translateX(-50%);text-align:center;font-weight:600;font-size:15.5px;text-shadow:0 1px 5px #000;white-space:nowrap}#use kbd{margin-right:8px;background:rgba(5,7,7,.6)}#ring{height:4px;width:120px;margin:8px auto 0;background:rgba(240,236,221,.25);opacity:0}#ring i{display:block;height:100%;width:0;background:var(--y)}
+#sub{left:50%;bottom:calc(16% + var(--sb));transform:translateX(-50%);width:max-content;max-width:min(600px,64vw);text-align:center;font-size:17px;line-height:1.4;text-shadow:0 1px 6px #000,0 0 2px #000;opacity:0;transition:opacity .25s}
+#msg{left:50%;top:max(17%,150px);transform:translateX(-50%);width:max-content;max-width:min(520px,52vw);text-align:center;opacity:0;transition:opacity .3s;text-shadow:0 2px 10px #000}#msg b{font:400 27px/1.1 'Permanent Marker';color:var(--y);display:block}#msg span{display:block;margin-top:6px;font-size:15.5px;line-height:1.4}
+#bed{left:50%;bottom:calc(22px + var(--sb));transform:translateX(-50%);display:none!important;text-align:center}.inbed #bed{display:block!important}
+#st{display:flex;gap:8px;justify-content:center;font-size:14.5px;font-weight:600;text-shadow:0 1px 4px #000}#st span{white-space:nowrap;padding:5px 11px;background:rgba(5,7,7,.62);border-radius:2px}
+#air{width:200px;height:7px;margin:9px auto 0;background:rgba(240,236,221,.2)}#air i{display:block;height:100%;background:#8fc4d8;width:100%}
+#chart{position:fixed;inset:0;z-index:12;display:none;place-items:center;background:rgba(0,0,0,.55)}#chart.on{display:grid}
+#chart>div{width:min(390px,88vw);max-height:94%;overflow:auto;background:#d9cfb0;color:#26221a;padding:22px 26px 20px;transform:rotate(-1.2deg);box-shadow:0 18px 60px #000;font-family:'Special Elite',monospace}
+#chart small{font-size:13px;color:#5c5340}#chart h3{font:400 23px/1.15 'Special Elite';margin:3px 0 12px}#chart dl{display:grid;grid-template-columns:78px 1fr;gap:9px 10px;border-top:1px solid #857a5c;padding-top:12px;font-size:14.5px}#chart dd{margin:0;font:700 25px/1.05 Caveat,cursive;color:#1c2d5c}#chart .no{font:400 34px/1 'Permanent Marker';color:#8c1d14;margin:14px 0 4px}#chart button{margin-top:16px;min-height:44px;font:400 15px 'Special Elite';border:1px solid #6b6147;padding:0 16px;color:#26221a}
+/* a soft dark patch keeps words readable over the torch spot and lit walls */
+#use:not(:empty),#sub,#msg{background:rgba(5,7,7,.5);box-shadow:0 0 12px 8px rgba(5,7,7,.5);border-radius:2px}
+/* touch: left thumb moves (or turns over, in bed), right thumb has the buttons, the middle stays clear for words */
+.tb{display:none}.touch.play .tb{display:block}.tk{display:none}.touch .tk{display:block}.touch #use kbd,.touch .kb{display:none!important}
+#stick{position:fixed;z-index:6;left:calc(20px + var(--sl));bottom:calc(18px + var(--sb));width:124px;height:124px;border:1.5px solid rgba(240,236,221,.32);border-radius:50%;pointer-events:none}#stick i{position:absolute;inset:0;margin:auto;width:50px;height:50px;border-radius:50%;background:rgba(240,236,221,.35)}
+.inbed #stick{display:none}
+#btns{--b:calc(18px + var(--sb));position:fixed;z-index:7;right:calc(16px + var(--sr));bottom:var(--b);width:156px;height:202px;pointer-events:none}
+#btns button{position:absolute;pointer-events:auto;border-radius:50%;width:62px;height:62px;padding:0 6px;border:1.5px solid rgba(240,236,221,.5);background:rgba(8,11,11,.55);font-weight:600;font-size:13px;line-height:1.1;touch-action:none}
+#btns button.on{background:rgba(232,194,90,.85);color:#141003}#btns #bE{width:84px;height:84px;right:0;bottom:0;background:rgba(232,194,90,.9);color:#141003;font-weight:800;font-size:15px}
+#bC{right:94px;bottom:0}#bF{right:94px;bottom:70px}#bM{right:94px;bottom:140px}#bR{right:11px;bottom:94px}#bL,#bT1,#bT2,#bB{display:none}
+.inbed #bC,.inbed #bR,.inbed #bF,.inbed #bM{display:none}.inbed #bL,.inbed #bT1,.inbed #bT2,.inbed #bB{display:block}
+#btns #bB{width:84px;height:84px;right:0;bottom:92px;font-weight:800;font-size:14px;background:rgba(143,196,216,.85);color:#071216}#btns #bB.on{background:#d8f0f8}
+#btns #bT1,#btns #bT2,#btns #bL{position:fixed;left:calc(16px + var(--sl));bottom:var(--b)}#btns #bT2{left:calc(86px + var(--sl))}#btns #bL{bottom:calc(var(--b) + 70px)}
+.touch #use{white-space:normal;width:max-content;max-width:calc(100vw - 2*(172px + max(var(--sl),var(--sr))));line-height:1.25}.touch.inbed #use{display:none}
+.touch #sub{left:calc(156px + var(--sl));right:calc(182px + var(--sr));width:fit-content;max-width:none;margin:0 auto;transform:none;bottom:calc(18px + var(--sb))}.touch #bed{bottom:calc(18px + var(--sb))}.touch.inbed #sub{bottom:calc(74px + var(--sb))}
+@media(orientation:portrait){.touch #sub{left:20px;right:20px;bottom:calc(236px + var(--sb))}.touch.inbed #sub{bottom:calc(300px + var(--sb))}.touch #bed{bottom:calc(236px + var(--sb))}.touch #use{max-width:90vw}.touch #msg{max-width:86vw;top:180px}}
+#sideAsk{display:none;position:fixed;inset:0;z-index:60;place-items:center;padding:24px;background:#090b0b;text-align:center}html.ask #sideAsk{display:grid}html.ask #g{visibility:hidden}#sideAsk>div{display:grid;justify-items:center;gap:14px;max-width:310px}#sideAsk b{font:400 27px/1.1 'Permanent Marker'}#sideAsk .go{justify-self:center}
+#sideFrame{position:fixed;top:0;border:0;transform-origin:0 0;z-index:50}html.wrap #g{display:none}
+@media(max-height:480px){
+.scr{padding-top:calc(12px + var(--st));padding-bottom:calc(12px + var(--sb))}h1{font-size:44px}h2{font-size:27px}.pan{gap:12px}p{font-size:14.5px}
+#help .pan{grid-template-columns:1fr auto;gap:10px 14px;align-items:center}#help ol,#help .tk,#help .kb{grid-column:1/-1}#help .row{grid-row:1;grid-column:2}#help .go{min-height:46px;padding:0 20px}
+ol{gap:7px}ol li{font-size:14.5px;line-height:1.36;grid-template-columns:30px 1fr}
+#tl,#tr{top:calc(10px + var(--st))}#clk{font-size:18px}#bell{white-space:nowrap;font-size:13.5px;margin-top:2px}#obj{font-size:13.5px;line-height:1.3;margin-top:7px}#papers{margin-top:7px}#papers i{padding:3px 7px}#ag{margin-top:7px}
+.msgon #obj,.msgon #papers{visibility:hidden}.msgon #tl{max-width:none}
+#msg{top:calc(50px + var(--st));max-width:min(520px,calc(100vw - 2*(178px + max(var(--sl),var(--sr)))))}#msg b{font-size:22px}#msg span{font-size:14.5px;line-height:1.35;margin-top:3px}
+#sub{font-size:15.5px;line-height:1.3;bottom:20%}#stick{width:108px;height:108px;bottom:calc(12px + var(--sb))}#btns{--b:calc(12px + var(--sb))}.touch #sub,.touch #bed{bottom:calc(12px + var(--sb))}.touch.inbed #sub{bottom:calc(66px + var(--sb))}
+#chart>div{width:min(480px,calc(100vw - 40px - var(--sl) - var(--sr)));padding:14px 22px}#chart button{margin-top:10px}#chart .no{margin:8px 0 2px}#chart h3{margin-bottom:8px}#chart dl{gap:5px 10px;padding-top:8px}}
+</style>
+</head>
+<body>
+<div id="sideAsk" role="dialog" aria-label="How do you want to play?"><div><b>This plays in landscape</b><p>Play sideways turns the game for you, even with rotation lock on.</p><button class="go" id="askSide">Play sideways</button><button class="alt" id="askTurn">I'll turn my phone</button></div></div>
+<div id="g">
+<canvas id="c"></canvas><div id="vig"></div><div id="hold"></div><div id="lid"></div>
+<div class="hud" id="tl"><div id="clk">12:00 AM</div><div id="bell"></div><div id="obj"></div><div id="papers"><i id="p0">Form</i><i id="p1">Stamp</i><i id="p2">Wristband</i></div></div>
+<div class="hud" id="tr"><button id="mute" class="muBtn" aria-label="Turn sound off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="won" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/><path class="woff" d="M16.5 9.5l5 5m0-5l-5 5"/></svg></button><button class="fsBtn" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="exit" d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5"/></svg></button><button id="pz" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><div id="ag">Sister Agnes: <b id="agt">asleep</b><div id="agb"><i></i></div></div></div>
+<div class="hud" id="dot"></div><div class="hud" id="use"></div><div class="hud" id="sub" aria-live="polite"></div><div class="hud" id="msg" aria-live="polite"><b></b><span></span></div>
+<div class="hud" id="bed"><div id="st"><span id="sP"></span><span id="sL"></span></div><div id="air"><i></i></div><div class="kb" style="margin-top:9px;font-size:13.5px;text-shadow:0 1px 4px #000"><kbd>A</kbd> <kbd>D</kbd> turn over &nbsp; <kbd>L</kbd> lamp &nbsp; hold <kbd>Space</kbd> breath &nbsp; <kbd>E</kbd> get up</div></div>
+<div id="chart" role="dialog" aria-label="Patient chart"><div></div></div>
+<div class="tb"><div id="stick"><i></i></div><div id="btns"><button id="bE">Use</button><button id="bC">Crouch</button><button id="bR">Run</button><button id="bF">Torch</button><button id="bM">Music box</button><button id="bB">Hold breath</button><button id="bL">Lamp</button><button id="bT1">Turn left</button><button id="bT2">Turn right</button></div></div>
+<section class="scr on" id="start"><div class="pan"><h1>Night Rounds</h1><p>Sister Agnes has been walking Ward 13 in her sleep since 1987. She thinks every bed is full. When the bell rings, get into one and be the patient she remembers.</p><div class="row"><button class="go" id="play" disabled>Loading 0%</button><button class="alt" id="how">How to play</button><button class="alt" id="side">Play sideways</button><button class="ico fsBtn" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="exit" d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5"/></svg></button></div><div class="by">Version 2.0 test build, one ward. Created by Sparsh Roy</div></div></section>
+<section class="scr" id="help"><div class="pan"><h2>Be a good patient</h2><ol><li><span><b>Read a chart</b> at the foot of a bed. It says how that patient sleeps and if the lamp stays on.</span></li><li><span><b>When the bell rings,</b> get into that bed and match its chart. Hold your breath while she leans over you.</span></li><li><span><b>Mistakes and noise wake her.</b> Asleep, she only hears you. Stirring, she comes to look. Awake, she hunts.</span></li><li><span><b>Find your form, stamp and wristband,</b> then leave by the green exit. She unlocks a room each time she tucks you in. The music box calms her, but she walks to it.</span></li></ol><div id="keys" class="kb"><span><kbd>W A S D</kbd> move</span><span><kbd>Mouse</kbd> look</span><span><kbd>E</kbd> use, hold to search</span><span><kbd>Shift</kbd> run</span><span><kbd>C</kbd> crouch</span><span><kbd>F</kbd> torch</span><span><kbd>M</kbd> music box</span><span><kbd>Esc</kbd> pause</span></div><p class="tk">Left thumb moves, right thumb looks. Hold Use to search.</p><div class="row"><button class="go" id="helpGo" disabled>Loading</button><button class="alt" id="helpBack">Back</button></div></div></section>
+<section class="scr" id="pause"><div class="pan"><h2>Paused</h2><div class="row"><label for="qs">Picture quality</label><select id="qs" style="min-height:44px;background:#161a19;color:#f0ecdd;border:1px solid #6b6d5c;padding:0 10px;font:inherit"><option value="auto">Automatic</option><option value="0">Fast</option><option value="1">Medium</option><option value="2">Best</option></select><label for="sens">Look speed</label><input id="sens" type="range" min=".4" max="2.2" step=".1" value="1" style="accent-color:#e8c25a;min-height:44px"></div><div class="row"><button class="go" id="resume">Keep playing</button><button class="alt" id="restart">Start again</button><button class="ico muBtn" aria-label="Turn sound off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="won" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/><path class="woff" d="M16.5 9.5l5 5m0-5l-5 5"/></svg></button><button class="ico fsBtn" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="exit" d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5"/></svg></button></div></div></section>
+<section class="scr" id="end"><div class="pan"><h2 id="eh"></h2><p id="ep"></p><div class="row"><button class="go" id="again">Play again</button></div></div></section>
+</div>
+<script>
+/* On a phone held upright, offer to run the game in a frame turned 90 degrees (same choice as the live game). */
+(function(){var q=new URLSearchParams(location.search);if(q.has('inner')||window.top!==window||!matchMedia('(pointer:coarse)').matches)return;
+ var pref=null;try{pref=localStorage.getItem('nr-sideways')}catch(e){}
+ var H=document.documentElement,PORT=matchMedia('(orientation:portrait)'),was;
+ function safe(f,p){var d=document.createElement('div');d.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';document.body.appendChild(d);var c=getComputedStyle(d),t=c.paddingTop,r=c.paddingRight,b=c.paddingBottom,l=c.paddingLeft,v=p?[t,b,r,l]:[l,r,t,b];d.remove();
+  try{var e=f.contentDocument.documentElement.style;['--sl','--sr','--st','--sb'].forEach(function(k,i){e.setProperty(k,v[i])});if(p!==was){was=p;f.contentWindow.NR_DROP&&f.contentWindow.NR_DROP()}}catch(e){}}
+ function wrap(){window.NR_HOLD=true;H.classList.remove('ask');H.classList.add('wrap');q.set('inner','1');
+  var f=document.createElement('iframe');f.id='sideFrame';f.title='Night Rounds';f.allow='autoplay; fullscreen';f.src=location.pathname+'?'+q;
+  var fit=function(){var w=innerWidth,h=innerHeight,p=h>w;f.style.width=(p?h:w)+'px';f.style.height=(p?w:h)+'px';f.style.left=(p?w:0)+'px';f.style.transform=p?'rotate(90deg)':'none';safe(f,p)};f.onload=fit;
+  document.body.appendChild(f);fit();addEventListener('resize',fit);addEventListener('orientationchange',function(){setTimeout(fit,250)})}
+ if(pref==='1'){wrap();return}if(pref!==null||!PORT.matches)return;
+ window.NR_HOLD=true;H.classList.add('ask');function run(){if(!H.classList.contains('ask'))return;H.classList.remove('ask');window.NR_HOLD=false;window.NR_GO&&window.NR_GO()}
+ document.getElementById('askSide').onclick=function(){try{localStorage.setItem('nr-sideways','1')}catch(e){}wrap()};
+ document.getElementById('askTurn').onclick=function(){try{localStorage.setItem('nr-sideways','0')}catch(e){}run()};
+ PORT.addEventListener('change',function(){if(!PORT.matches)run()})})();
+</script>
+<script type="module" src="game.js?v=1"></script>
+</body>
+</html>
