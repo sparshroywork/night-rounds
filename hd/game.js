@@ -201,12 +201,14 @@ const LINES={
  caught:['There you are.','Lights out, dear.','Time for your injection.'],
  power:['Who turned the lights on? It is past lights-out!'],
  key:['Who has been in my office?!','That is mine. Give it back!']};
-const TK={next:0,last:''};
-function talk(kind,force){const now=performance.now()/1000,d=Math.hypot(M.x-P.x,M.z-P.z);if(!force&&(now<TK.next||d>26||busy()))return;if(mode!=='play'&&!force)return;
+const TK={next:0,last:'',still:0,must:0};
+// an open drawer is about the drawer: nothing from her for a while, or it sounds as if she were talking about what is in it. A chase is never silenced
+function herQuiet(s){if(/^(chase|stun|caught)$/.test(M.state))return;TK.still=performance.now()/1000+s;lt=Math.max(lt,s+rnd(.5,3));if(busy()&&performance.now()/1000>TK.must)hush(.35);S_.still?.(s)}
+function talk(kind,force){const now=performance.now()/1000,d=Math.hypot(M.x-P.x,M.z-P.z);if(!force&&(now<TK.next||d>26||busy()||now<TK.still&&M.state!=='chase'))return;TK.must=force?now+5:0;if(mode!=='play'&&!force)return;
  const all=LINES[kind],pool=all.filter(l=>l!==TK.last);const line=pick(pool.length?pool:all);TK.last=line;TK.next=now+(force?2.5:4);
  say('“'+line+'”',Math.max(2.4,line.length*0.075));
  if(!muted)S_.mouth(kind+all.indexOf(line),kind==='stun'||kind==='chase'?1.5:1.25)}
-const hush=()=>S_.hush(),busy=()=>S_.busy(),cackle=g=>S_.cackle(g);
+const hush=t=>S_.hush(t),busy=()=>S_.busy(),cackle=g=>S_.cackle(g);
 function toast(a,b,k){const t=$('toast');t.querySelector('small').textContent=k||'Found';t.querySelector('strong').textContent=a;t.querySelector('span').textContent=b||'';t.style.opacity=1;t.classList.add('on');toastT=3.2}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function noise(x,z,rad){if(M.state==='chase'||M.state==='stun'||M.state==='caught')return;if(Math.hypot(M.x-x,M.z-z)<rad){M.state='investigate';goTo(x,z);M.t=0}}
@@ -286,7 +288,7 @@ function take(it){if(it.type==='fuse'&&st.fuses){sfx.full();say('You can only ca
  if(it.type==='fuse'){st.fuses++;const n=items.filter(i=>i.type==='fuse'&&i.taken).length;toast('Fuse '+n+' of 3','Take it to the generator. You can only carry one.');taskDone('fuse'+items.filter(i=>i.type==='fuse').indexOf(it))}
  if(it.type==='key'){st.key=true;st.phase=4;toast('Keycard','Now get to the ambulance bay.','Taken');taskDone('key')}
  updHud()}
-function search(i){if(st.searched.includes(i)){sfx.deny();return}const d=drawers[i];if(d.want)return;st.searched.push(i);sfx.rummage(d);d.want=1;d.left=2.4;fillDrawer(d,st.stash.includes(i)?(st.salts>=3?'keep':'salt'):'junk');noise(d.x,d.z,5);
+function search(i){if(st.searched.includes(i)){sfx.deny();return}const d=drawers[i];if(d.want)return;st.searched.push(i);herQuiet(5);sfx.rummage(d);d.want=1;d.left=2.4;fillDrawer(d,st.stash.includes(i)?(st.salts>=3?'keep':'salt'):'junk');noise(d.x,d.z,5);
  if(st.stash.includes(i)){if(st.salts>=3){st.searched.pop();say('There is an ampoule here, but your pockets are full.',2.5);return}st.salts++;st.found=(st.found||0)+1;
   setTimeout(()=>{sfx.found();toast('Smelling salts',st.found===1?(coarse?'When she is within reach, tap Salts to crack it under her nose.':'When she is within reach, press F to crack it under her nose.'):`${st.salts} carried`)},800)}
  else setTimeout(()=>{sfx.empty();say(pick(['Empty. Old gauze and a rusted spoon.','Nothing. Just yellowed forms.','Empty, apart from a dead moth.','Only a broken thermometer.']),2.4)},750);
@@ -479,6 +481,7 @@ function toggleFS(e){e?.stopPropagation?.();const el=FSD.documentElement;try{if(
 for(const ev of['fullscreenchange','webkitfullscreenchange'])FSD.addEventListener(ev,()=>{const on=!!(FSD.fullscreenElement||FSD.webkitFullscreenElement);document.body.classList.toggle('fs',on);document.querySelectorAll('.fsBtn').forEach(b=>{b.setAttribute('aria-label',on?'Exit full screen':'Full screen');b.title=on?'Exit full screen':'Full screen'});setTimeout(resize,50)});
 document.querySelectorAll('.fsBtn').forEach(b=>b.onclick=toggleFS);
 addEventListener('pointerdown',e=>{if(!muted&&!e.target.closest('#muteBtn,#menuMute,#ovMute'))startAudio()},{capture:true});
+document.addEventListener('nr-enter',()=>{if(!muted)startAudio()});// the click or key that leaves the loading screen
 $('muteBtn').onclick=e=>{e.stopPropagation();toggleMute()};$('menuMute').onclick=toggleMute;$('ovMute').onclick=toggleMute;showMute();
 
 /* ---------- input ---------- */

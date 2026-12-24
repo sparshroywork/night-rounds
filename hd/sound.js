@@ -40,6 +40,17 @@ export function makeSound(opt={}){
   wake();if(typeof document!=='undefined'&&!opt.ctx){for(const e of['pointerdown','touchend','keydown'])document.addEventListener(e,wake,{passive:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()})}
   return A.loading=(async()=>{await pak('fx.pak',fxIn);await Promise.all([pak('voice.pak',(k,w)=>{if(Array.isArray(w))A.words[k]=w}),get('chase.mp3').then(dec).then(b=>A.buf.chase=b).catch(()=>A.missing.push('chase'))]);A.ready=true})()}
  function setMuted(b){A.muted=!!b;if(c){A.master.gain.setTargetAtTime(b?0:1,now(),.02);if(!b)wake()}}
+ // the title music. It comes up slowly on the landing page, bends and sinks when the picture tears, and goes when a shift starts.
+ // Kept as an mp3 and only unpacked while it is wanted: unpacked it is 19 MB
+ const TITLE='assets/hd/audio/title.mp3',TITLE_LEN=17*3.159,NL=typeof window!=='undefined'&&window.NR_LOAD,bytes=NL&&!opt.ctx?NL.blob(TITLE).catch(()=>null):null,ti={s:null,want:false,lo:false,end:0};
+ async function title(on){
+  if(on===ti.want)return;ti.want=on;const t=now();
+  if(!on){if(ti.s){const s=ti.s,g=ti.g;ti.s=null;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,.55);cut(s,4);s.onended=()=>{g.disconnect();ti.f.disconnect()}}return}
+  if(ti.lo)return;ti.lo=true;let b=null;try{const q=bytes&&await bytes;if(q)b=await dec(await q.arrayBuffer())}catch(e){A.missing.push('title')}ti.lo=false;if(!b||!ti.want||ti.s)return;
+  const s=c.createBufferSource(),f=lowpass(16000,c.destination),g=G(0,A.end),n=now();f.disconnect();f.connect(g);s.buffer=b;s.loop=true;s.loopStart=PAD;s.loopEnd=Math.min(PAD+TITLE_LEN,b.duration);s.connect(f);s.start(n+.05,PAD);g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(typeof document!=='undefined'&&document.hidden?0:TV,n+1.8);Object.assign(ti,{s,f,g})}
+ const TV=.42,sink=(s,d)=>{if(!ti.s)return;const t=now(),p=ti.s.playbackRate,f=ti.f.frequency,g=ti.g.gain,e=t+d;ti.end=e;
+  for(const[q,v,a,back,r]of[[p,1-.05*s,.05,1,.15],[f,4000-2200*s,.04,16000,.3],[g,TV*(1-.3*s),.04,TV,.5]]){q.cancelScheduledValues(t);q.setTargetAtTime(v,t,a);q.setTargetAtTime(back,e,r)}};
+ if(typeof document!=='undefined'&&!opt.ctx)document.addEventListener('visibilitychange',()=>{if(ti.s){const t=now(),g=ti.g.gain;g.cancelScheduledValues(t);g.setTargetAtTime(document.hidden?0:TV,t,document.hidden?.15:.8)}});
  // one-shots
  function play(k,{g=1,rate=1,at=0,to,pos,y=1,rv=.12,pan=0,lp=0,soft=0,ref=1.6,roll=1.1}={}){
   if(!c||!A.buf[k])return null;const s=c.createBufferSource(),v=G(soft?0:g),t=now()+at,made=[v];if(soft){v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+soft)}s.buffer=A.buf[k];s.playbackRate.value=rate;s.connect(v);let o=v;
@@ -74,7 +85,7 @@ export function makeSound(opt={}){
   creak(pos){play(any('creak',2),{g:1,rate:rnd(.93,1.06),pos:at(pos),y:1.3,rv:.3})},slam(pos){play(any('slam',2),{g:1.15,rate:rnd(.95,1.05),pos:at(pos),y:1.1,rv:.3,ref:2})},
   snap(){play('snap',{g:.95,rate:rnd(.97,1.03),rv:.2});play('stun',{g:.55,at:.16})},
   rummage(pos){const o={pos,y:.9,ref:2};play('drawer_open',{g:.55,...o});play(any('rummage',4),{g:.42,at:.45,rate:rnd(.94,1.06),...o});play(any('rummage',4),{g:.2,at:1.4,rate:rnd(.86,.95),...o});play('drawer_close',{g:.5,at:2.38,...o})},
-  empty(){play(any('empty',2),{g:.36})},found(){play('found',{g:.42,rv:.08})},
+  empty(){play(any('drawer_bare',2),{g:.36})},found(){play('found',{g:.42,rv:.08})},
   fuseTake(){play('fuse_take',{g:.7,rate:rnd(.97,1.03)});play(any('cloth',5),{g:.2,at:.08})},fuseFit(n=1){play('fuse_fit'+(((num(n,1)-1)%3+3)%3|0),{g:1,rate:1+.03*(num(n,1)-1),rv:.2})},
   torch(on=true){play(on?'torch_on':'torch_off',{g:.4,rv:.04})},card(){play('card',{g:.6})},beep(ok=true){play(ok?'beep_ok':'beep_bad',{g:ok?.2:.26,rv:.14})},
   gate(pos){play('gate',{g:1.1,pos,y:1.5,ref:4,roll:.6,rv:.3})},tube(pos){if(now()-tubeT<20||pos&&Math.hypot(pos.x-L.x,pos.z-L.z)>9)return;tubeT=now();play(any('tube',3),{g:.35,rate:rnd(.95,1.07),pos,y:2.6,rv:.18})}};
@@ -102,9 +113,11 @@ export function makeSound(opt={}){
   if(busy()&&/^caught/.test(A.key)){play(k,{g:.32,rate:rnd(.88,.96),rv:.35});return A.buf[k].duration}// under her last words, not over them
   hush(.03);return say_(k,gain,rnd(.94,1.05))}
  // for the landing page: the picture tears. s = 0..1, stronger = longer and louder. Never starts or wakes the audio
- function glitch(s=.6){if(!c||A.muted||(c.state!=='running'&&!opt.ctx))return 0;s=clamp(num(s,.6));const b=clamp(Math.round(s*5.4),0,5);let i;do i=b+(Math.random()*3|0);while(i===last.gl);last.gl=i;const k='glitch'+i;if(!A.buf[k])return 0;const rate=rnd(.92,1.08);play(k,{g:.2+.32*s,rate,pan:rnd(-.35,.35),rv:.12});return A.buf[k].duration/rate}
+ function glitch(s=.6){if(!c||A.muted||(c.state!=='running'&&!opt.ctx))return 0;s=clamp(num(s,.6));const b=clamp(Math.round(s*5.4),0,5);let i;do i=b+(Math.random()*3|0);while(i===last.gl);last.gl=i;const k='glitch'+i;if(!A.buf[k])return 0;const rate=rnd(.92,1.08);sink(s,Math.min(1.2,A.buf[k].duration/rate));play(k,{g:.062+.098*s,rate,pan:rnd(-.3,.3),rv:.1,lp:2800,soft:.02});return A.buf[k].duration/rate}
  const her1=(k,g)=>{if(A.buf[k]&&!busy())say_(k,g,rnd(.96,1.04))};
  function busy(){return!!c&&now()<A.curEnd}
+ // she keeps still for s seconds: no humming, breathing or whispering of her own accord
+ function still(s){humT=Math.max(humT,s);wetT=Math.max(wetT,s);earT=Math.max(earT,s)}
  function hush(t=.06){if(c&&A.cur&&busy()){A.curG.gain.setTargetAtTime(0,now(),t/3);cut(A.cur,t);cut(A.cur2,t);duck(1,.01,.2)}A.cur=null;A.curEnd=0}
  function listener(p,h){if(!c||!p)return;Object.assign(L,{x:num(p.x,L.x),y:num(p.y,1.6),z:num(p.z,L.z)});const l=c.listener,fx=num(p.fx,0),fy=clamp(num(p.fy,0),-.98,.98),fz=num(p.fz,-1);
   if(l.positionX){const t=now();for(const[k,v]of[['positionX',L.x],['positionY',L.y],['positionZ',L.z],['forwardX',fx],['forwardY',fy],['forwardZ',fz],['upX',0],['upY',1],['upZ',0]])l[k].setValueAtTime(v,t)}else{l.setPosition(L.x,L.y,L.z);l.setOrientation(fx,fy,fz,0,1,0)}
@@ -117,13 +130,14 @@ export function makeSound(opt={}){
  function shot2(){last.shot='';return shot()}
  function update(dt,s={}){
   if(!c)return;const was=mode;mode=s.mode||mode;const st=s.state||her.state,playing=mode==='play',ch=playing&&st==='chase',hid=!!s.hidden,dist=num(s.dist,99),t=now();A.dist=dist;A.hid=hid;if(A.ended&&(playing||mode==='menu'||mode==='won')){A.ended=false;hush();const e=A.end.gain;e.cancelScheduledValues(t);e.setTargetAtTime(1,t,.03);quiet=0;hb.v=0}her.state=st;
+  title(mode==='menu');
   loopTo('chase',ch&&t>=quiet?.62:0,CHASE,.15,.7);
   if(s.room&&s.room!==room){room=s.room;const co=/corridor|hall/i.test(room);ease(A.ward.gain,co?0:.8,.25);ease(A.corr.gain,co?.75:0,.25)}else if(!room){room='-';ease(A.ward.gain,.8,.1)}
   // your breath: only when truly winded, or held small in a hiding place with her near
   const tired=1-clamp(num(s.stam,1)),b=!playing?0:hid?(dist<7?.16+tired*.2:tired>.6?.25:0):tired>.6?.25+(tired-.6)*1.6:0;loopTo('breath',Math.round(b*30)/30,0,.5,.6);if(A.loop.breath)ease(A.loop.breath.playbackRate,hid?.8:1,.6);
   // the heart fades over a few beats if the game stops asking for it
   if(playing&&hb.v>.02&&hb.n<5&&t-hb.t>hb.gap*1.25*(hb.n+1)){hb.n++;hb.v*=.6;beat(hb.v,hb.gap)}
-  if(mode==='menu'){if(was!=='menu')menuT=2;menuT-=dt;if(menuT<=0){menuT=rnd(14,26);const r=Math.random();if(r<.4)play('musicbox',{g:.3,rv:.3});else if(r<.7)play(any('hum',4),{g:.4,rv:.5});else if(r<.85)play(any('low',5),{g:.3,rv:.5});else shot()}return}
+  if(mode==='menu'){if(was!=='menu')menuT=2;menuT-=dt;if(menuT<=0){menuT=rnd(14,26);const r=Math.random();if(ti.want){menuT+=12;if(r<.5)play(any('low',5),{g:.22,rv:.5});else play(any('fardoor',2),{g:.4,pos:{x:L.x+6,z:L.z-6},ref:5,rv:.3})}else if(r<.4)play('musicbox',{g:.3,rv:.3});else if(r<.7)play(any('hum',4),{g:.4,rv:.5});else if(r<.85)play(any('low',5),{g:.3,rv:.5});else shot()}return}
   if(!playing||t<quiet)return;
   if(ch){shotT=Math.max(shotT,12);return}
   boxT-=dt;shotT-=dt;humT-=dt;wetT-=dt;earT-=dt;const calm=st==='patrol'||st==='search'||st==='investigate';
@@ -131,4 +145,4 @@ export function makeSound(opt={}){
   if(humT<=0&&!busy()){humT=rnd(45,100);if(st==='patrol'&&dist<22)her1(any('hum',4),1.1);else humT=8}
   if(earT<=0&&!busy()){if(calm&&dist<8&&(hid||Math.random()<.4)){earT=rnd(40,90);const p=Math.random()<.5?-.9:.9;play(Math.random()<.3?any('eard',4):any('ear',9),{g:.42,rate:rnd(.94,1.03),pan:p,rv:0,to:A.voice})}else earT=5}
   if(wetT<=0&&dist<7&&!busy()){wetT=rnd(5,11);her1(any('wet',6),1)}}
- return{A,init,glitch,setMuted,listener,sfx,mouth,cackle,busy,hush,update,shot,play}}
+ return{A,ti,init,glitch,still,setMuted,listener,sfx,mouth,cackle,busy,hush,update,shot,play}}

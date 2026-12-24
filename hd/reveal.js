@@ -224,7 +224,7 @@ export function makeReveal({T,V,agnes,S}){
   if(!inMenu){if(on){on=false;q=null;held=false;film(false);page(0);show('scary');agnes.snap('menu',9);V.spill.color.copy(spill0);wait=rnd(5,10)}return}
   if(!B)return;dt=Math.min(dt,.1);clock+=dt;
   if(!on){on=true;first=true;wait=T0();glass();agnes.snap('calm',0);if(last)agnes.update(1e-4,last);show('calm');brk.t=9;mx.t=9;rot=0;if(!warmed)warm()}
-  if(!q&&!held&&!document.hidden&&!covered()&&(wait-=dt)<0)begin(still.matches?'hold':roll());
+  if(!q&&!held&&!document.hidden&&!covered()&&!document.documentElement.classList.contains('nrl')&&(wait-=dt)<0)begin(still.matches?'hold':roll());
   if(q){q.t+=dt;while(q&&q.list.length&&q.t>=q.list[0][0]){const[,k,g,d]=q.list.shift();if(k==='rot'){rotT=d;rotA=1e-4}else if(k)flip(k,g,d);else{brk={g:still.matches?0:g,d,t:0}}if(!q.list.length){q=null;wait=T0()}}}
   if(rotA){rotA=Math.min(1,rotA+dt/Math.max(1,rotT));rot=ss(0,1,rotA)}
   brk.t+=dt;mx.t+=dt;const g=brk.g*Math.pow(Math.max(0,1-brk.t/brk.d),1.4),m=mx.d?Math.max(0,1-mx.t/mx.d):0,busy=g>.01||m>0;

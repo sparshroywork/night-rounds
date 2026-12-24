@@ -62,7 +62,7 @@ if A or 'fx' in WHAT:
     for i in range(2):
         dsp.seed(570+i);o=blank(1.0);put(o,noise(.35,1500,6000,env(.35,[(0,0),(.1,1),(.35,0)],1.5)),0,.10)
         for q in range(5):put(o,tap(hit(1.2),modal([U(620,900),U(1500,1900)],[.02,.012],[1,.6],.1)),.12+.07*q**.8*1.2+U(0,.012),.35*.72**q)# something small rolls and stops
-        put(o,tap(hit(3),modal([185,290,430,690],[.05,.04,.03,.02],[1,.8,.5,.3],.3)),.55,.6);fx(f'empty{i}',o)
+        put(o,tap(hit(3),modal([185,290,430,690],[.05,.04,.03,.02],[1,.8,.5,.3],.3)),.55,.6);fx(f'drawer_bare{i}',o)# not 'empty': her voice lines use that name
     dsp.seed(580);o=blank(2.2,True)
     for j,(tt,f) in enumerate(((0,2850),(.06,3520),(.15,2850))):put(o,tap(hit(.25),modal([f,f*2.32,f*4.1],[.16,.07,.03],[1,.45,.2],.7)),tt,.35)
     for j,(tt,f) in enumerate(((.22,587.3),(.34,880),(.46,1174.7))):put(o,tine(f,.55),tt,.22)
@@ -186,5 +186,6 @@ if A or 'pack' in WHAT:
         ix={};b=b''
         for f in fs:k=os.path.basename(f)[:-4];q=open(f,'rb').read();ix[k]=[len(b),len(q)]+([json.load(open(f[:-4]+'.json'))] if extra and os.path.exists(f[:-4]+'.json') else []);b+=q
         h=json.dumps(ix,separators=(',',':')).encode();open(OUT+n,'wb').write(struct.pack('<I',len(h))+h+b);print(n,len(ix),'sounds',(len(b)+4+len(h))//1024,'KB')
+    dup={os.path.basename(p) for p in glob.glob(WK+'fx/*.mp3')+glob.glob(WK+'loops/*.mp3')}&{os.path.basename(p) for p in glob.glob(WK+'voice/*.mp3')};assert not dup,('two sounds share a name',dup)
     pak('fx.pak',sorted(glob.glob(WK+'fx/*.mp3'))+sorted(glob.glob(WK+'loops/*.mp3')),1);pak('voice.pak',sorted(glob.glob(WK+'voice/*.mp3')),1)
     for m in('chase',):open(OUT+m+'.mp3','wb').write(open(WK+f'music/{m}.mp3','rb').read());print(m,os.path.getsize(OUT+m+'.mp3')//1024,'KB loop',json.load(open(WK+f'music/{m}.json')))
