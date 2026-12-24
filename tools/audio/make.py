@@ -37,9 +37,8 @@ if A or 'fx' in WHAT:
     for i in range(8):fx(f'glitch{i}',people.glitch(i),64)
     for i in range(5):fx(f'lub{i}',people.heart(0,i),64);fx(f'dub{i}',people.heart(1,i),64)
     for i in range(5):
-        dsp.seed(300+i);d=.42;x=noise(d,900,5200,env(d,[(0,0),(U(.08,.14),1),(.22,.35),(.30,.55),(d,0)],1.6))*(1+.5*bp(white(d),8,40)*12);y=blank(d)
-        for _ in range(int(U(2,5))):f=U(3400,6800);put(y,modal([f,f*1.47,f*2.09],[.05,.035,.02],[1,.6,.3],.2),U(.04,.3),U(.1,.35))
-        fx(f'cloth{i}',peak(x,-3)*.8+peak(y,-3)*.4,48)
+        dsp.seed(300+i);d=.42;x=noise(d,900,5200,env(d,[(0,0),(U(.08,.14),1),(.22,.35),(.30,.55),(d,0)],1.6))*(1+.5*bp(white(d),8,40)*12)# soft fabric only: ringing notes here made every step jingle
+        fx(f'cloth{i}',peak(x,-3),48,-6)
     for i in range(2):
         dsp.seed(500+i);o=blank(1.35);put(o,latch(),0,.8);put(o,creak(.75,[(0,95),(.3,U(170,230)),(.75,U(110,150))],[(0,0),(.08,.7),(.4,1),(.7,.25),(.75,0)],420,.03),.10,.40);put(o,plate(75,60,3.3,.25,.7,.8),.10,.16);put(o,locker_bang(.6),.86,.22);fx(f'locker_open{i}',o)
         o=blank(1.6);put(o,creak(.24,[(0,140),(.24,230)],[(0,.2),(.15,1),(.24,0)],420,.025),0,.3);put(o,locker_bang(1.1),.22,1);put(o,latch(.9),.235,.7);fx(f'locker_close{i}',wet(o,WARD,.10,1.6).mean(0))
