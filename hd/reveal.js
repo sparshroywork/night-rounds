@@ -4,9 +4,15 @@
      reveal.update(dt,inMenu);                                     every frame, after agnes.update() and the title page's lights, before V.render()
      reveal.force('flick'|'double'|'hold'|'slow'|'calm'|'scary')   for tests; 'scary' and 'calm' stay until the next force or auto()
    Out of the menu everything of hers is hidden and update() returns at once: in play she costs nothing.
-   Models and paint: tools/blender/agnes_beauty.py (head) and agnes_beauty_dress.py (hair, cap, uniform). */
+   Models and paint: 'new' is tools/blender/agnes_human.py (face and hair) and agnes_calm/make.sh (uniform, cap, export); 'old' is
+   agnes_beauty.py (head) and agnes_beauty_dress.py (hair, cap, uniform).
+   The new hair and wisps are made from "50s updo" by Elvaerwyn, CC BY; the body, skin, eyes and lashes are MakeHuman assets, CC0. */
 import {bake as bake_} from './agnes-face.js';
+import {CALM as POSE} from './agnes.js';
 const bake=(...a)=>{const g=bake_(...a);if(!g.attributes.uv)g.deleteAttribute('uv');return g};
+// which calm Agnes: 'new' (assets/hd/calm_*, a MakeHuman body) or 'old' (assets/hd/beauty_*). On this computer ?calm=old or ?calm=new overrides it
+const CALM='new',LOCAL=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname),ASK=LOCAL&&new URLSearchParams(location.search).get('calm'),NEW=(ASK==='old'||ASK==='new'?ASK:CALM)==='new';
+if(NEW)POSE.turn=.11;                                           // she is at her best a little off the camera, eyes to it
 const EYZ=.1784,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k,R=Math.random,rnd=(a,b)=>a+R()*(b-a);
 
 export function makeReveal({T,V,agnes,S}){
@@ -26,12 +32,12 @@ export function makeReveal({T,V,agnes,S}){
   #define RE_Direct RE_Skin`;
  const skinned=(m,k,extra)=>chain(m,k,s=>{rep(s,'#include <lights_physical_pars_fragment>',SKIN);rep(s,'#include <lights_physical_fragment>','#include <lights_physical_fragment>\nrvN=normalize(nonPerturbedNormal);');
    s.fragmentShader='uniform float uRot;\n'+s.fragmentShader;extra&&extra(s);
-   rep(s,'#include <opaque_fragment>',`{float nv=clamp(dot(rvN,normalize(vViewPosition)),0.,1.);outgoingLight+=diffuseColor.rgb*vec3(.10,.035,.022)*pow(1.-nv,2.5)*min(1.,dot(outgoingLight,vec3(2.)));outgoingLight=max(vec3(0.),mix(vec3(dot(outgoingLight,vec3(.3,.6,.1))),outgoingLight,1.10));}\n#include <opaque_fragment>`)});
+   rep(s,'#include <opaque_fragment>',`{float nv=clamp(dot(rvN,normalize(vViewPosition)),0.,1.);outgoingLight+=diffuseColor.rgb*vec3(.10,.035,.022)*pow(1.-nv,2.5)*min(1.,dot(outgoingLight,vec3(2.)));outgoingLight=max(vec3(0.),mix(vec3(dot(outgoingLight,vec3(.3,.6,.1))),outgoingLight,${NEW?'1.20':'1.10'}));}\n#include <opaque_fragment>`)});
  const std=o=>{const m=new T.MeshStandardMaterial({metalness:0,...o});return V.patch(m)||m};
 
  const unzip=async f=>{const u='assets/hd/'+f,NL=window.NR_LOAD;let b;if(NL)b=await NL.blob(u);else{const r=await fetch(u);if(!r.ok)throw Error('missing '+f);b=await r.blob()}return gl.parseAsync(await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),'')};
  async function load(){
-  const[h,b,d,n,r,e]=await Promise.all([unzip('beauty_head.bin'),unzip('beauty_body.bin'),tex('beauty_d.webp',{srgb:true,an:8}),tex('beauty_n.webp',{an:4}),tex('beauty_r.webp',{an:4}),tex('beauty_eye.webp',{srgb:true,an:4})]);
+  const[h,b,d,n,r,e,hd,hn,la]=await Promise.all(NEW?[unzip('calm_head.bin'),unzip('calm_body.bin'),tex('calm_skin.webp',{srgb:true,an:8}),tex('calm_nr.webp',{an:4}),null,tex('calm_eye.webp',{srgb:true,an:4}),tex('calm_hair.webp',{srgb:true,an:8}),tex('calm_hairn.webp',{an:4}),tex('calm_lash.webp',{an:8})]:[unzip('beauty_head.bin'),unzip('beauty_body.bin'),tex('beauty_d.webp',{srgb:true,an:8}),tex('beauty_n.webp',{an:4}),tex('beauty_r.webp',{an:4}),tex('beauty_eye.webp',{srgb:true,an:4})]);
   const M=agnes.face.rest,Mi=M.clone().invert(),body=agnes.body,skel=body.skeleton,parts=[],get=(g,k)=>{const m=g.scene.getObjectByName(k);m.updateMatrix();return m};
   const head=new T.Group();head.name='agnes-calm-head';head.visible=false;agnes.mount.add(head);
   const cloth=[];
@@ -39,25 +45,29 @@ export function makeReveal({T,V,agnes,S}){
   const put=(k,mat,geo,cast=true)=>{const o=new T.Mesh(geo,mat);o.name='calm-'+k;o.frustumCulled=false;o.castShadow=cast;o.receiveShadow=true;head.add(o);return o};
   /* face and throat: the head's own bone, handing over to the neck under the collar */
   const bi=k=>skel.bones.findIndex(x=>x.name.replace(/[.-]/g,'')===k),H=bi('head'),N=bi('neck'),C=bi('chest1');
-  const mSkin=skinned(std({name:'calm-skin',map:d,normalMap:n,roughnessMap:r,roughness:1,vertexColors:true}),'skin',s=>{
+  const mSkin=skinned(std({name:'calm-skin',map:d,normalMap:n,roughnessMap:r,roughness:1,vertexColors:!NEW}),'skin'+(NEW?'2':''),s=>{
+    if(NEW){rep(s,'#include <normal_fragment_maps>','{vec3 mN=texture2D(normalMap,vNormalMapUv).xyz;mN.xy=(mN.xy*2.-1.)*normalScale;mN.z=sqrt(max(.04,1.-dot(mN.xy,mN.xy)));normal=normalize(tbn*mN);}');rep(s,'#include <roughnessmap_fragment>','float roughnessFactor=clamp(texture2D(normalMap,vNormalMapUv).b*.95,.2,1.);')}
     // what is under it, coming up (uRot): sunken, bloodless, the sockets dark
     rep(s,'#include <map_fragment>',`#include <map_fragment>
-     if(uRot>0.){vec2 p=vMapUv;float ex=abs(p.x-.5);float so=exp(-pow(length(vec2((ex-.098)/.062,(p.y-.392)/.055)),2.)),ck=exp(-pow(length(vec2((ex-.150)/.05,(p.y-.60)/.10)),2.));float l=dot(diffuseColor.rgb,vec3(.4,.5,.1));
+     ${NEW?'{vec3 c_=diffuseColor.rgb;c_=mix(vec3(dot(c_,vec3(.3,.6,.1))),c_,1.12);diffuseColor.rgb=pow(max(c_,0.),vec3(1.32))*1.17;}':''}// brows, lips and blush hold their own in the lamp light
+     if(uRot>0.){vec2 p=vMapUv;float ex=abs(p.x-.5);float so=exp(-pow(length(vec2((ex-${NEW?'.083':'.098'})/.062,(p.y-${NEW?'.384':'.392'})/.055)),2.)),ck=exp(-pow(length(vec2((ex-${NEW?'.130':'.150'})/.05,(p.y-${NEW?'.56':'.60'})/.10)),2.));float l=dot(diffuseColor.rgb,vec3(.4,.5,.1));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l)*vec3(.95,1.,.90),uRot*.55);diffuseColor.rgb*=1.-uRot*(.62*so*vec3(.75,1.,.9)+.40*ck);}`)});
   mSkin.normalScale.set(.8,-.8);
-  {const sm=get(h,'Skin'),geo=bake(T,sm,Mi),P=bake(T,{geometry:{attributes:sm.geometry.attributes,morphAttributes:{},index:sm.geometry.index},matrix:sm.matrix}).attributes.position,c=P.count,si=new Uint16Array(c*4),sw=new Float32Array(c*4);
+  const worn=(g,k)=>{const s=get(g,k),q=bake(T,s,Mi);q.setAttribute('skinIndex',s.geometry.attributes.skinIndex);q.setAttribute('skinWeight',s.geometry.attributes.skinWeight);return q};
+  if(NEW){parts.skin=rig('skin',mSkin,worn(h,'skin'),false);parts.skin.morphTargetInfluences=[0,0]}else{const sm=get(h,'Skin'),geo=bake(T,sm,Mi),P=bake(T,{geometry:{attributes:sm.geometry.attributes,morphAttributes:{},index:sm.geometry.index},matrix:sm.matrix}).attributes.position,c=P.count,si=new Uint16Array(c*4),sw=new Float32Array(c*4);
    for(let i=0;i<c;i++){const y=P.getY(i),a=ss(1.355,1.405,y),m=(1-a)*ss(1.305,1.35,y);si.set([H,N,C,0],i*4);sw.set([a,m,1-a-m,0],i*4)}
    geo.setAttribute('skinIndex',new T.BufferAttribute(si,4));geo.setAttribute('skinWeight',new T.BufferAttribute(sw,4));parts.skin=rig('skin',mSkin,geo,false);parts.skin.morphTargetInfluences=[0,0]}
-  const mLash=std({name:'calm-lash',color:0x0b0605,roughness:.6,side:T.DoubleSide});parts.lash=put('lash',mLash,bake(T,get(h,'Lash')),false);parts.lash.morphTargetInfluences=[0,0];
+  const mLash=std({name:'calm-lash',color:NEW?0x060303:0x0b0605,roughness:NEW?.95:.6,side:T.DoubleSide});if(NEW){mLash.transparent=true;mLash.depthWrite=false;mLash.alphaMap=la;chain(mLash,'lash2',s=>rep(s,'#include <alphamap_fragment>','#include <alphamap_fragment>\ndiffuseColor.a=min(1.,diffuseColor.a*3.4);'))}parts.lash=put('lash',mLash,bake(T,get(h,NEW?'lash':'Lash')),false);parts.lash.morphTargetInfluences=[0,0];
   /* eyes: the iris sits a little deep and gathers light on the side away from the lamp */
   const mEye=chain(std({name:'calm-eye',map:e,roughness:.35}),'eye',s=>{s.fragmentShader='uniform float uPup,uRot;\n'+s.fragmentShader;
     rep(s,'#include <map_fragment>',`vec2 fq=vMapUv-.5;float fr=length(fq)*2.;{float I=.369,k=fr<I?mix(fr/uPup,I*pow(fr/I,uPup<1.?1.3:.8),smoothstep(.02,.26,fr)):fr;vec2 pa=normalize(vViewPosition).xy*.0;diffuseColor*=texture2D(map,.5+(fq+pa)*(k/max(fr,1e-4)));}
-     diffuseColor.rgb*=mix(vec3(.72,.62,.55),vec3(.76,.69,.66),smoothstep(.34,.42,fr));`);
+     diffuseColor.rgb*=mix(vec3(.72,.62,.55),vec3(${NEW?'.98,.92,.89':'.76,.69,.66'}),smoothstep(.34,.42,fr));`);
     // the wet shine belongs to the cornea alone: none on the iris under it, or the pupil turns grey
     rep(s,'#include <lights_fragment_end>',`#include <lights_fragment_end>
      {float k=smoothstep(.36,.60,fr)*.5;reflectedLight.directSpecular*=k;reflectedLight.indirectSpecular*=k;}`);
     rep(s,'#include <opaque_fragment>',`{float ir=smoothstep(.385,.33,fr),pu=smoothstep(.15,.12,fr/uPup),up=clamp(-fq.y*2.,-1.,1.);
       outgoingLight*=mix(1.,.50,smoothstep(.02,.44,up)*.9);outgoingLight*=mix(1.,.62,smoothstep(.55,.98,fr));outgoingLight*=1.+ir*(1.-pu)*(.12+.62*smoothstep(.0,.30,-up));outgoingLight*=1.-uRot*.35*(1.-ir);}
+      ${NEW?'{float i_=smoothstep(.385,.33,fr);outgoingLight*=mix(vec3(1.),vec3(.60,.47,.34),i_);outgoingLight*=1.-.45*smoothstep(.27,.35,fr)*smoothstep(.44,.37,fr);}':''}
       #include <opaque_fragment>`)});
   const mCor=chain(std({name:'calm-cornea',color:0,roughness:.04,transparent:true,blending:T.AdditiveBlending,depthWrite:false}),'cor',s=>{
     // a soft window high to one side, always there in the eye, and a faint one low on the other
@@ -67,8 +77,22 @@ export function makeReveal({T,V,agnes,S}){
   parts.eyes=['L','R'].map((k,i)=>{const a=new T.Group(),c=eyeC(h,k),s=get(h,'Eye'+k),off=new T.Matrix4();off.makeTranslation(-c.x,-c.y,-c.z);a.position.copy(c);a.rotation.order='YXZ';
     const o=new T.Mesh(bake(T,s,off),mEye),g=new T.Mesh(bake(T,get(h,'Cornea'+k),off),mCor);for(const m of[o,g]){m.frustumCulled=false;a.add(m)}o.receiveShadow=true;g.renderOrder=2;head.add(a);return a});
   /* hair: clean, brushed, pinned. Two bands of light along the strands, shaded where it is deep */
-  const ta=agnes.hair.material.map,mHair=std({name:'calm-hair',map:ta,roughness:.45,side:T.DoubleSide,alphaTest:.42,alphaToCoverage:true});
-  chain(mHair,'hair',s=>{s.vertexShader='attribute vec3 aHt;attribute vec4 aHc;varying vec3 vHt;varying vec4 vHc;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvHt=normalMatrix*aHt;vHc=aHc;');s.fragmentShader='varying vec3 vHt;varying vec4 vHc;\n'+s.fragmentShader;
+  const ta=agnes.hair.material.map,mHair=std({name:'calm-hair',map:NEW?hd:ta,...(NEW?{normalMap:hn}:{}),roughness:.45,side:T.DoubleSide,alphaTest:.42,alphaToCoverage:true});
+  if(NEW){mHair.normalScale.set(.45,.45);}const HAIRV=s=>{s.vertexShader='attribute vec3 aHt;attribute vec4 aHc;varying vec3 vHt;varying vec4 vHc;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvHt=normalMatrix*aHt;vHc=aHc;');s.fragmentShader='varying vec3 vHt;varying vec4 vHc;\n'+s.fragmentShader};
+  if(NEW)chain(mHair,'hair2',s=>{HAIRV(s);
+    // the combed waves carry their own colour; light runs along the strands in a bright band and a deeper, warmer one below it
+    rep(s,'#include <lights_physical_pars_fragment>',`#include <lights_physical_pars_fragment>
+     vec3 hT;float hOc,hSh;
+     void RE_Hair(const in IncidentLight L,const in vec3 gp,const in vec3 gn,const in vec3 gv,const in vec3 gc,const in PhysicalMaterial mt,inout ReflectedLight Rf){
+      vec3 l=L.direction,h=normalize(l+gv);float nl=dot(gn,l),w=saturate(nl*.72+.28);Rf.directDiffuse+=L.color*BRDF_Lambert(mt.diffuseColor)*w*hOc;
+      vec3 t1=normalize(hT+gn*(hSh*.30-.10)),t2=normalize(hT+gn*(hSh*.34+.12));float a=dot(t1,h),b=dot(t2,h),sa=sqrt(max(0.,1.-a*a)),sb=sqrt(max(0.,1.-b*b)),v=smoothstep(-.1,.5,nl)*hOc;
+      Rf.directSpecular+=L.color*min(vec3(.85,.72,.62)*pow(sa,90.)*.042*(.4+.9*hSh)+vec3(.50,.32,.24)*pow(sb,20.)*.020,vec3(.060,.046,.037))*v;}
+     #undef RE_Direct
+     #define RE_Direct RE_Hair`);
+    rep(s,'#include <map_fragment>','vec4 hA=texture2D(map,vMapUv);diffuseColor.a=hA.a;diffuseColor.rgb=hA.rgb*vec3(.46,.38,.36)*(.35+.65*vHc.r);if(!gl_FrontFacing)diffuseColor.rgb*=.3;hOc=(.12+.88*vHc.r)*(gl_FrontFacing?1.:.2);hSh=clamp(dot(hA.rgb,vec3(.4,.5,.1))*14.,0.,1.);');
+    rep(s,'#include <lights_physical_fragment>','#include <lights_physical_fragment>\n{hT=normalize(vHt+vec3(1e-6));hT=normalize(hT-normal*dot(hT,normal));}');
+    rep(s,'#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.indirectDiffuse*=hOc;reflectedLight.indirectSpecular*=.25*hOc;')});
+  else chain(mHair,'hair',s=>{s.vertexShader='attribute vec3 aHt;attribute vec4 aHc;varying vec3 vHt;varying vec4 vHc;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvHt=normalMatrix*aHt;vHc=aHc;');s.fragmentShader='varying vec3 vHt;varying vec4 vHc;\n'+s.fragmentShader;
     rep(s,'#include <lights_physical_pars_fragment>',`#include <lights_physical_pars_fragment>
      vec3 hT,hSp;float hOc;
      void RE_Hair(const in IncidentLight L,const in vec3 gp,const in vec3 gn,const in vec3 gv,const in vec3 gc,const in PhysicalMaterial mt,inout ReflectedLight Rf){
@@ -82,8 +106,11 @@ export function makeReveal({T,V,agnes,S}){
     rep(s,'#include <map_fragment>',`vec4 hA=texture2D(map,vMapUv);{vec2 q=vMapUv*vec2(textureSize(map,0));float l=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));hA.a*=1.+l*.38;}
      diffuseColor.a=hA.a;{float s=hA.r;hOc=(.22+.78*vHc.r)*(.5+.5*s);diffuseColor.rgb=mix(vec3(.0060,.0030,.0020),vec3(.052,.0245,.0135),s*s*(.25+.75*vHc.r));hSp=vec3(hA.b,.35+.85*fract(vHc.r*37.),0.);}`);
     rep(s,'#include <normal_fragment_maps>',`{hT=normalize(vHt+vec3(1e-6));vec3 bu=normalize(cross(hT,normal));if(dot(bu,dFdx(-vViewPosition)*dFdx(vMapUv.x)+dFdy(-vViewPosition)*dFdy(vMapUv.x))<0.)bu=-bu;float q=(hA.g*2.-1.)*.55;normal=normalize(normal*sqrt(1.-q*q)+bu*q);hT=normalize(hT+bu*(hA.b-.5)*.10);}`)});
-  {const g=bake(T,get(b,'hair'));strands(T,g);const o=put('hair',mHair,g);const dm=o.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:ta,alphaTest:.5,side:T.DoubleSide});dm.name='calm-hair-depth'}
-  put('under',chain(std({name:'calm-under',color:0x0d0806,roughness:.62,vertexColors:true,side:T.DoubleSide}),'under',s=>rep(s,'#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=.03;reflectedLight.indirectSpecular*=.1;')),bake(T,get(b,'under')));
+  {const g=bake(T,get(b,'hair'));strands(T,g);const o=put('hair',mHair,g);if(NEW)o.receiveShadow=false;const dm=o.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:NEW?hd:ta,alphaTest:.5,side:T.DoubleSide});dm.name='calm-hair-depth'}
+  if(NEW){                                                      // loose fine hairs at the brow and temple, soft at both ends
+   const g=bake(T,get(b,'fine'));put('fine',chain(std({name:'calm-fine',color:0x3a2114,roughness:.6,transparent:true,depthWrite:false,side:T.DoubleSide}),'fine',s=>{s.vertexShader='varying vec2 vFi;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFi=uv;');s.fragmentShader='varying vec2 vFi;\n'+s.fragmentShader;
+    rep(s,'#include <map_fragment>','{float a=1.-abs(vFi.x*2.-1.);float t=1.-vFi.y;diffuseColor.a=smoothstep(0.,.9,a)*smoothstep(0.,.25,t)*smoothstep(1.,.7,t)*.5;}')}),g,false).renderOrder=1}
+  else put('under',chain(std({name:'calm-under',color:0x0d0806,roughness:.62,vertexColors:true,side:T.DoubleSide}),'under',s=>rep(s,'#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=.03;reflectedLight.indirectSpecular*=.1;')),bake(T,get(b,'under')));
   /* cloth: a fine weave, drawn by the shader so it stays sharp and weighs nothing */
   const weave=(m,k,sc,amp,fuzz)=>chain(m,k,s=>{s.vertexShader='varying vec3 vRp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRp=position;');s.fragmentShader='varying vec3 vRp;\nfloat rvH(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}\nfloat rvV(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rvH(i),rvH(i+vec2(1,0)),f.x),mix(rvH(i+vec2(0,1)),rvH(i+1.),f.x),f.y);}\n'+s.fragmentShader;
     rep(s,'#include <color_fragment>',`#include <color_fragment>
@@ -93,11 +120,12 @@ export function makeReveal({T,V,agnes,S}){
   const fix=(m,v)=>{const p=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{p.call(m,s,r);s.fragmentShader=s.fragmentShader.replaceAll('float(WS)','float('+v+')')};return m};fix(white,(900*wsc).toFixed(5));
   const navy=fix(weave(std({name:'calm-navy',polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:6000,color:0x1c2840,roughness:.86,vertexColors:true,side:T.DoubleSide}),'navy','WS','.16','.6'),(760*wsc).toFixed(5));
   const cap=fix(weave(std({name:'calm-cap',color:0xb4b1a9,roughness:.8,vertexColors:true,side:T.DoubleSide}),'cap','WS','.05','.15'),'900.');
-  const wear=(k,m)=>{const s=get(b,k),g=bake(T,s,Mi);g.setAttribute('skinIndex',s.geometry.attributes.skinIndex);g.setAttribute('skinWeight',s.geometry.attributes.skinWeight);return rig(k,m,g)};
+  const wear=(k,m)=>{if(NEW)return rig(k,m,worn(b,k));const s=get(b,k),g=bake(T,s,Mi);g.setAttribute('skinIndex',s.geometry.attributes.skinIndex);g.setAttribute('skinWeight',s.geometry.attributes.skinWeight);return rig(k,m,g)};
   wear('navy',navy);wear('white',white);wear('metal',std({name:'calm-metal',color:0xb9bcc0,roughness:.28,metalness:.65,vertexColors:true,side:T.DoubleSide}));
   put('cap',cap,bake(T,get(b,'cap')));put('red',std({name:'calm-red',color:0x9a1a1c,roughness:.8,vertexColors:true,side:T.DoubleSide}),bake(T,get(b,'red')),false);
   /* arms and hands: her own, from the cuff down, with the blood back in them */
-  {const g=body.geometry,p=g.attributes.position,v=new T.Vector3(),c=p.count,A=new Uint8Array(c),names=skel.bones.map(x=>x.name.replace(/[.-]/g,'')),co=new Float32Array(c*3),J=g.attributes.skinIndex,K=g.attributes.skinWeight,X=g.index,I=[];
+  if(NEW)rig('arms',skinned(std({name:'calm-arms',roughness:.5,vertexColors:true}),'arms'),worn(h,'arms'));
+  else{const g=body.geometry,p=g.attributes.position,v=new T.Vector3(),c=p.count,A=new Uint8Array(c),names=skel.bones.map(x=>x.name.replace(/[.-]/g,'')),co=new Float32Array(c*3),J=g.attributes.skinIndex,K=g.attributes.skinWeight,X=g.index,I=[];
    for(let i=0;i<c;i++){let f=0,tip=0;for(let k=0;k<4;k++){const w=K.getComponent(i,k),n=names[J.getComponent(i,k)];if(w>0){if(/^(forearm|hand|f_|thumb|upper_arm)/.test(n))f+=w;if(/^(f_.*0[23]|thumb0[23])/.test(n))tip+=w}}
     v.fromBufferAttribute(p,i).applyMatrix4(M);A[i]=f>.6&&v.y<1.215?1:0;co.set([1,1-.13*tip,1-.12*tip],i*3)}
    for(let i=0;i<X.count;i+=3){const a=X.getX(i),b=X.getX(i+1),d=X.getX(i+2);if(A[a]&&A[b]&&A[d])I.push(a,b,d)}
@@ -107,9 +135,9 @@ export function makeReveal({T,V,agnes,S}){
    {const q=new T.BufferAttribute(new Float32Array(c*3),3),bin={},key=v=>(v.x>0?1:-1)*Math.round(v.y*80);for(let i=0;i<c;i++)if(A[i]){v.fromBufferAttribute(p,i).applyMatrix4(M);const b=bin[key(v)]||(bin[key(v)]=[0,0,0]);b[0]+=v.x;b[1]+=v.z;b[2]++}
     for(let i=0;i<c;i++){v.fromBufferAttribute(p,i).applyMatrix4(M);const b=bin[key(v)];if(A[i]&&b){let hand=0;for(let k=0;k<4;k++)if(/^(hand|f_|thumb)/.test(names[J.getComponent(i,k)]))hand+=K.getComponent(i,k);const k=mix(.90,1,cl(hand));v.x=b[0]/b[2]+(v.x-b[0]/b[2])*k-Math.sign(v.x)*.014;v.z=b[1]/b[2]+(v.z-b[1]/b[2])*k}v.applyMatrix4(Mi);q.setXYZ(i,v.x,v.y,v.z)}o.setAttribute('position',q)}
    rig('arms',skinned(std({name:'calm-arms',color:0xdcae97,roughness:.5,vertexColors:true}),'arms'),o)}
-  B={head,cloth,parts,d,n,r,e};
-  for(const t of[d,n,r,e])V.ren.initTexture?.(t)}
- const eyeC=(h,k)=>{const m=h.scene.getObjectByName('Eye'+k);m.geometry.computeBoundingBox();const b=m.geometry.boundingBox,v=new T.Vector3((b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,0);return v.applyMatrix4(m.matrix).setZ(EYZ)};
+  B={head,cloth,parts,tx:[d,n,r,e,hd,hn,la].filter(Boolean)};
+  for(const t of B.tx)V.ren.initTexture?.(t)}
+ const eyeC=(h,k)=>{if(NEW)return new T.Vector3(...h.scene.getObjectByName('lash').userData['eye'+k]);const m=h.scene.getObjectByName('Eye'+k);m.geometry.computeBoundingBox();const b=m.geometry.boundingBox,v=new T.Vector3((b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,0);return v.applyMatrix4(m.matrix).setZ(EYZ)};
  const scaleOf=M=>new T.Vector3().setFromMatrixScale(M).x;
 
  /* ---- which of the two is there */
@@ -180,14 +208,14 @@ export function makeReveal({T,V,agnes,S}){
   if((L.smt-=dt)<0){L.st=rnd(.85,1.2);L.smt=rnd(3,7)}L.sm+=(L.st-L.sm)*(1-Math.exp(-dt*.9));
   agnes.mount.updateWorldMatrix(true,false);mi.copy(agnes.mount.matrixWorld).invert();v.copy(V.camera.position).applyMatrix4(mi);
   p.eyes.forEach(e=>{const dx=v.x-e.position.x,dy=v.y-e.position.y,dz=Math.max(.05,v.z-e.position.z);e.rotation.set(cl(-Math.atan2(dy,Math.hypot(dx,dz)),-.22,.22)+L.gy*(1-rot),cl(Math.atan2(dx,dz),-.40,.40)+L.gx*(1-rot),0)});
-  const sm=L.sm*(1-rot)+rot*1.35,b=mix(.145+.02*Math.sin(clock*.5),1,bl)*(1-rot);p.skin.morphTargetInfluences[0]=p.lash.morphTargetInfluences[0]=b-rot*.13;p.skin.morphTargetInfluences[1]=p.lash.morphTargetInfluences[1]=sm;U.uRot.value=rot;U.uPup.value=1.06+.05*Math.sin(clock*.7)-rot*.45}
+  const sm=L.sm*(NEW?.8:1)*(1-rot)+rot*1.35,b=mix((NEW?.03:.145)+.02*Math.sin(clock*.5),NEW?1.34:1,bl)*(1-rot);p.skin.morphTargetInfluences[0]=p.lash.morphTargetInfluences[0]=b-rot*.13;p.skin.morphTargetInfluences[1]=p.lash.morphTargetInfluences[1]=sm;U.uRot.value=rot;U.uPup.value=1.06+.05*Math.sin(clock*.7)-rot*.45}
 
  // the same lamps, turned a little kinder while she is herself
  const spill0=V.spill.color.clone();                          // in play this lamp is the torch's own: given back on the way out
  function lamps(){const g=agnes.group.position;
   // key from high on her right, a cold edge from behind on the other side
   // a soft warm key from the front, a little to her right and above the eyes; a weak fill beside the camera; a warm edge from behind
-  V.red.position.set(g.x-.80,1.78,g.z-.52);V.red.color.set(0xffe8d4);V.red.intensity=.84;V.spill.position.set(g.x-.85,1.50,g.z+.20);V.spill.color.set(0xffcfae);V.spill.intensity=.22;
+  V.red.position.set(g.x-.80,1.78,g.z-.52);V.red.color.set(0xffe8d4);V.red.intensity=NEW?.74:.84;V.spill.position.set(g.x-.85,1.50,g.z+.20);V.spill.color.set(0xffcfae);V.spill.intensity=.22;
   V.torch.position.set(g.x+1.05,2.45,g.z+.85);V.torch.target.position.set(g.x,1.45,g.z);V.torch.target.updateMatrixWorld();V.torch.color.set(0xffdcb8);V.torch.intensity=7}
 
  // nothing happens behind an open page (how to play, what's new)
@@ -205,7 +233,7 @@ export function makeReveal({T,V,agnes,S}){
   if(shown==='calm'){hideSprites();live(dt);lamps()}}
  function warm(){if(!B)return;warmed=true;glass();const a=shown,vis=[...old(),B.head,...B.cloth],was=vis.map(o=>o.visible),gv=agnes.group.visible;agnes.group.visible=true;for(const o of vis)o.visible=true;try{ren().compile(V.scene,V.camera);if(G){const m=V.film.material;V.film.material=G.m;ren().compile(V.film,G.cam);V.film.material=m}}catch(e){console.warn('reveal warm',e)}vis.forEach((o,i)=>o.visible=was[i]);agnes.group.visible=gv;shown=a}
  const ready=load().catch(e=>{console.warn('reveal: the calm face did not load, she stays as she is',e);B=null});
- return{update,ready,warm,force(k){held=false;q=null;rot=rotA=0;if(k==='scary'||k==='calm'){held=true;e0=9;flip(k,.9,.2)}else if(k)begin(k)},auto(){held=false;wait=T0()},dispose(){film(false);page(0);show('scary');G?.rt?.dispose();if(B){B.head.removeFromParent();for(const o of B.cloth)o.removeFromParent();for(const t of[B.d,B.n,B.r,B.e])t.dispose();B=null}},debug:{get B(){return B},get G(){return G},get wait(){return wait},set wait(x){wait=x},get shown(){return shown},get rot(){return rot},set rot(x){rot=x},L,U}}}
+ return{update,ready,warm,force(k){held=false;q=null;rot=rotA=0;if(k==='scary'||k==='calm'){held=true;e0=9;flip(k,.9,.2)}else if(k)begin(k)},auto(){held=false;wait=T0()},dispose(){film(false);page(0);show('scary');G?.rt?.dispose();if(B){B.head.removeFromParent();for(const o of B.cloth)o.removeFromParent();for(const t of B.tx)t.dispose();B=null}},debug:{get B(){return B},get G(){return G},get wait(){return wait},set wait(x){wait=x},get shown(){return shown},get rot(){return rot},set rot(x){rot=x},L,U}}}
 
 // strand direction at every point, root to tip, from the way v runs over the triangles
 function strands(T,g){const P=g.attributes.position,N=P.count,uv=g.attributes.uv,ix=g.index,t=new Float32Array(N*3),I=[0,0,0];

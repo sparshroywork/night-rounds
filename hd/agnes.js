@@ -17,6 +17,7 @@ const base=new Float32Array(KEYS.map(k=>k in BODY?BODY[k]:ARM[k.slice(1)]));
 const arm=(o,s,a)=>{for(const k in a)o[s+k]=a[k]},arms=(o,a)=>{arm(o,'L',a);arm(o,'R',a)};
 // c: t clock, e seconds since the state began, g gait phase (0-1, left foot lands at 0), a gait amount, v speed
 // Head low and tilted, chin forward, eyes rolled up at you: np + looks down, ep - looks up. grin 0-1, trk how far head and eyes follow the player.
+export const CALM={turn:.34};                                              // how far her head is off the camera on the title page (hd/reveal.js)
 const POSES={
   idle(c){const b=sin(c.t*1.25),o={sp:.30+.02*b,hp:.06,hy:-.02,np:.30-.02*b,nr:.24+.03*sin(c.t*.43),nw:.05*sin(c.t*.31),su:.42+.10*b,sf:.30,ua:.30,hr:.05,hx:.02,lid:-.08,ep:-.30,glow:.6,grin:.08,trk:.8};
     arms(o,{x:.255,y:-.36,z:.13,dx:.05,dy:-1,dz:.30,c1:.10,c2:.62,sp:.16});o.Ry=-.40;o.Rc2=.75;return o},
@@ -25,7 +26,7 @@ const POSES={
     arms(o,{x:.262,y:-.35,z:.13,dx:.02,dy:-1,dz:.38,c1:.02,c2:.66,sp:.20});o.Ry=-.39;return o},
   // the title page before anything is wrong: same feet, same place, same turn of the head to you, but easy and upright (hd/reveal.js)
   calm(c){const e=c.e,turn=ss(.2,2.2,e),b=sin(c.t*1.05);
-    const o={sp:.11+.016*b,hp:.02,hy:-.012,hz:.02,hw:.30,sw:mix(.10,-.04,turn),np:mix(.10,.035,turn)-.010*b+.012*sin(c.t*.37),nw:mix(.95,.34,turn)+.022*sin(c.t*.23),nr:mix(.02,-.085,ss(1.4,4,e))+.014*sin(c.t*.31),su:.02+.035*b,sf:.02,ua:.06,hr:-.03,hx:-.02,lid:.1,glow:0,grin:0,trk:0};
+    const o={sp:.11+.016*b,hp:.02,hy:-.012,hz:.02,hw:.30,sw:mix(.10,-.04,turn),np:mix(.10,.035,turn)-.010*b+.012*sin(c.t*.37),nw:mix(.95,CALM.turn,turn)+.022*sin(c.t*.23),nr:mix(.02,-.085,ss(1.4,4,e))+.014*sin(c.t*.31),su:.02+.035*b,sf:.02,ua:.06,hr:-.03,hx:-.02,lid:.1,glow:0,grin:0,trk:0};
     arms(o,{x:.215,y:-.40,z:.09,dx:.0,dy:-1,dz:.16,c1:.16,c2:.26,sp:.05});return o},
   patrol(c){const w=TAU*c.g,l=sin(w),b=sin(c.t*1.3),limp=ss(.50,.62,c.g)*(1-ss(.78,.98,c.g))*c.a;
     const o={sp:.29+.05*limp+.015*b,sw:-.09*l*c.a,sr:.03*cos(w)*c.a-.07*limp,hw:.11*l*c.a,hr:-.045*cos(w)*c.a-.06*limp,hp:.06,hy:-.015-.014*limp,hx:.012*cos(w)*c.a,np:.31,nr:.27+.05*limp,nw:.04*sin(c.t*.53),su:.36,sf:.28,ua:.32,lid:-.02,ep:-.28,glow:.55,wide:.085,grin:.0,trk:.7};

@@ -10,13 +10,13 @@
 <link rel="preload" as="image" type="image/webp" href="assets/logo.webp" fetchpriority="high">
 <!-- the modules are fetched together instead of one after the other; data-b is the size sent, for the loading bar -->
 <link rel="modulepreload" href="next/lib/three.nr.js" data-b="217847">
-<link rel="modulepreload" href="hd/game.js" data-b="29067">
+<link rel="modulepreload" href="hd/game.js" data-b="29345">
 <link rel="modulepreload" href="hd/world.js" data-b="15475">
-<link rel="modulepreload" href="hd/agnes.js" data-b="14365">
+<link rel="modulepreload" href="hd/agnes.js" data-b="14417">
 <link rel="modulepreload" href="hd/agnes-face.js" data-b="5347">
 <link rel="modulepreload" href="hd/agnes-hair.js" data-b="7480">
 <link rel="modulepreload" href="hd/sound.js" data-b="8339">
-<link rel="modulepreload" href="hd/reveal.js" data-b="11287">
+<link rel="modulepreload" href="hd/reveal.js" data-b="12780">
 <!-- fonts must not hold up the first picture -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital@1&family=Special+Elite&family=Archivo:wght@400;600;800&family=IBM+Plex+Mono:wght@500;600&family=Caveat:wght@700&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -512,7 +512,7 @@ html.nrl:not(.ask) #menu .foot span:first-child{visibility:visible!important}
  if(window.NR_WRAP)return;
  H.classList.add('nrl');
  try{var cs=JSON.parse(sessionStorage.getItem('nr-carry')||'null');if(cs&&cs.phase>0&&cs.phase<5){$('cont').hidden=false;$('play').className='link alt';$('play').textContent='New game'}}catch(e){}/* a game carried over shows two buttons: set now, so the logo does not shift later */
- var FILES=[['assets/hd/props.glb',5441592],['assets/hd/shell.glb',1416324],['assets/hd/layout.json',34382],['assets/hd/probes.bin',190080],['assets/hd/light_a.webp',191740],['assets/hd/light_b.webp',177520],['assets/hd/light_c.webp',190320],['assets/hd/t_ceil_d.webp',79998],['assets/hd/t_ceil_n.webp',85196],['assets/hd/t_ceil_r.webp',3250],['assets/hd/t_floor_d.webp',63164],['assets/hd/t_floor_n.webp',2756],['assets/hd/t_floor_r.webp',7654],['assets/hd/t_paint_d.webp',27672],['assets/hd/t_paint_n.webp',138230],['assets/hd/t_paint_r.webp',862],['assets/hd/t_raw_d.webp',144702],['assets/hd/t_raw_n.webp',48068],['assets/hd/t_raw_r.webp',1328],['assets/hd/t_tile_d.webp',57074],['assets/hd/t_tile_n.webp',65460],['assets/hd/t_tile_r.webp',12070],['assets/hd/t_trim_d.webp',22002],['assets/hd/t_trim_n.webp',1116],['assets/hd/t_trim_r.webp',2448],['assets/hd/beauty_body.bin',929260],['assets/hd/beauty_d.webp',59574],['assets/hd/beauty_eye.webp',5272],['assets/hd/beauty_head.bin',265346],['assets/hd/beauty_n.webp',42622],['assets/hd/beauty_r.webp',8574],['assets/hd/face.glb',550004],['assets/hd/face_d.webp',145854],['assets/hd/face_eye.webp',55978],['assets/hd/face_mouth_d.webp',29062],['assets/hd/face_mouth_n.webp',28012,1],['assets/hd/face_n.webp',445166,1],['assets/hd/face_r.webp',69264],['assets/hd/hair.glb',568324],['assets/hd/hair_a.webp',233132],['assets/hd/hair_body.webp',71140],['assets/hd/hair_cap.webp',31028],['assets/hd/hair_skin.webp',69148],['assets/hd/nurse.glb',194384],['assets/hd/nurse_d.webp',339722],['assets/hd/nurse_m.webp',25092],['assets/hd/nurse_n.jpg',221716,1]];
+ var FILES=[['assets/hd/props.glb',5441592],['assets/hd/shell.glb',1416324],['assets/hd/layout.json',34382],['assets/hd/probes.bin',190080],['assets/hd/light_a.webp',191740],['assets/hd/light_b.webp',177520],['assets/hd/light_c.webp',190320],['assets/hd/t_ceil_d.webp',79998],['assets/hd/t_ceil_n.webp',85196],['assets/hd/t_ceil_r.webp',3250],['assets/hd/t_floor_d.webp',63164],['assets/hd/t_floor_n.webp',2756],['assets/hd/t_floor_r.webp',7654],['assets/hd/t_paint_d.webp',27672],['assets/hd/t_paint_n.webp',138230],['assets/hd/t_paint_r.webp',862],['assets/hd/t_raw_d.webp',144702],['assets/hd/t_raw_n.webp',48068],['assets/hd/t_raw_r.webp',1328],['assets/hd/t_tile_d.webp',57074],['assets/hd/t_tile_n.webp',65460],['assets/hd/t_tile_r.webp',12070],['assets/hd/t_trim_d.webp',22002],['assets/hd/t_trim_n.webp',1116],['assets/hd/t_trim_r.webp',2448],['assets/hd/calm_head.bin',436032],['assets/hd/calm_body.bin',620913],['assets/hd/calm_skin.webp',44826],['assets/hd/calm_nr.webp',51804],['assets/hd/calm_eye.webp',4458],['assets/hd/calm_hair.webp',43112],['assets/hd/calm_hairn.webp',5222],['assets/hd/calm_lash.webp',14830],['assets/hd/face.glb',550004],['assets/hd/face_d.webp',145854],['assets/hd/face_eye.webp',55978],['assets/hd/face_mouth_d.webp',29062],['assets/hd/face_mouth_n.webp',28012,1],['assets/hd/face_n.webp',445166,1],['assets/hd/face_r.webp',69264],['assets/hd/hair.glb',568324],['assets/hd/hair_a.webp',233132],['assets/hd/hair_body.webp',71140],['assets/hd/hair_cap.webp',31028],['assets/hd/hair_skin.webp',69148],['assets/hd/nurse.glb',194384],['assets/hd/nurse_d.webp',339722],['assets/hd/nurse_m.webp',25092],['assets/hd/nurse_n.jpg',221716,1]];
  var low=matchMedia('(pointer:coarse)').matches,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  var L=null;try{if(window.NR_INNER&&parent!==window&&parent.NR_LOAD)L=parent.NR_LOAD.store}catch(e){}
  /* ---- downloads */
