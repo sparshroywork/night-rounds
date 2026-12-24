@@ -27,9 +27,16 @@ export function makeSound(opt={}){
  // the only two loops in the game: chase music and your own breath. Each is started when needed and stopped when faded out, so nothing runs in the background
  const loopTo=(k,v,len,tin,tout)=>{const g=A.g[k].gain,on=A.loop[k];if(v>0&&!on&&A.buf[k]){const s=c.createBufferSource();s.buffer=A.buf[k];s.loop=true;s.loopStart=PAD;s.loopEnd=Math.min(PAD+(len||A.len[k]),s.buffer.duration);s.connect(A.g[k]);s.start(0,PAD);A.loop[k]=s}
   if(v>0||on)ease(g,v,v>0?tin:tout);if(v>0)A.off[k]=0;else if(on){A.off[k]=A.off[k]||now();if(now()-A.off[k]>tout*7){cut(on,0);delete A.loop[k]}}};
+ // on phones (opt.lean) the voice and the long, rare sounds stay packed: each is unpacked when it is about to play, and the ones not
+ // heard for a while are let go. Unpacked all at once they are 200 MB, and a phone closes a page that holds that much
+ const RARE=/^(pipe|groan|musicbox|fardoor|win|drip|trolley|glitch)/,LEAN=24e6,BR=[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320],raw=A.raw={},lru=[];let held=0;
+ const have=k=>!!(A.buf[k]||raw[k]),dur=k=>A.buf[k]?A.buf[k].duration:raw[k]?raw[k].d:0,mb=b=>b.length*b.numberOfChannels*4;
+ const keep=(k,b)=>{const u=new Uint8Array(b);let i=0;while(i<u.length-4&&!(u[i]===255&&(u[i+1]&224)===224))i++;raw[k]={b,d:Math.max(.05,b.byteLength*8/((BR[u[i+2]>>4]||48)*1e3)-.05)}};
+ const used=k=>{const i=lru.indexOf(k);if(i>=0){lru.splice(i,1);lru.push(k)}};
+ const need=k=>{if(A.buf[k]||!raw[k]){used(k);return Promise.resolve()}const r=raw[k];return r.p=r.p||dec(r.b.slice(0)).then(b=>{A.buf[k]=b;r.d=b.duration;r.p=null;lru.push(k);held+=mb(b);while(held>LEAN&&lru.length>4){const o=lru.shift();held-=mb(A.buf[o]);delete A.buf[o]}},()=>{r.p=null;delete raw[k];A.missing.push(k)})};
  const pak=async(f,own)=>{try{const ab=await get(f),n=new DataView(ab).getUint32(0,true),ix=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,4,n))),q=Object.keys(ix);
    if(own)q.sort((a,b)=>b.startsWith('ir_')-a.startsWith('ir_'));
-   await Promise.all([0,1,2,3].map(async()=>{while(q.length){const k=q.shift(),[o,l,len]=ix[k];try{A.buf[k]=await dec(ab.slice(4+n+o,4+n+o+l));if(own)own(k,len)}catch(e){A.missing.push(k)}}}))}catch(e){A.missing.push(f)}};
+   await Promise.all([0,1,2,3].map(async()=>{while(q.length){const k=q.shift(),[o,l,len]=ix[k];try{const b=ab.slice(4+n+o,4+n+o+l);if(opt.lean&&(f==='voice.pak'||RARE.test(k)))keep(k,b);else A.buf[k]=await dec(b);if(own)own(k,len)}catch(e){A.missing.push(k)}}}))}catch(e){A.missing.push(f)}};
  const fxIn=(k,len)=>{if(k==='ir_ward'||k==='ir_corridor'){const v=c.createConvolver();v.buffer=A.buf[k];A.rv.connect(v);v.connect(k==='ir_ward'?A.ward:A.corr)}
   else if(len)A.len[k]=len};
  const wake=()=>{if(c&&c.state!=='running'&&c.resume&&!opt.ctx)try{const p=c.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
@@ -53,7 +60,8 @@ export function makeSound(opt={}){
  if(typeof document!=='undefined'&&!opt.ctx)document.addEventListener('visibilitychange',()=>{if(ti.s){const t=now(),g=ti.g.gain;g.cancelScheduledValues(t);g.setTargetAtTime(document.hidden?0:TV,t,document.hidden?.15:.8)}});
  // one-shots
  function play(k,{g=1,rate=1,at=0,to,pos,y=1,rv=.12,pan=0,lp=0,soft=0,ref=1.6,roll=1.1}={}){
-  if(!c||!A.buf[k])return null;const s=c.createBufferSource(),v=G(soft?0:g),t=now()+at,made=[v];if(soft){v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+soft)}s.buffer=A.buf[k];s.playbackRate.value=rate;s.connect(v);let o=v;
+  if(!c||!have(k))return null;if(!A.buf[k]){const o=arguments[1],t=now();need(k).then(()=>{if(A.buf[k])play(k,{...o,at:Math.max(0,at-(now()-t))})});return null}used(k);
+  const s=c.createBufferSource(),v=G(soft?0:g),t=now()+at,made=[v];if(soft){v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+soft)}s.buffer=A.buf[k];s.playbackRate.value=rate;s.connect(v);let o=v;
   if(lp){const f=lowpass(lp,c.destination);f.disconnect();o.connect(f);o=f;made.push(f)}
   if(pos){const p=panner(ref,roll,to||A.fx);setPos(p,num(pos.x,L.x),num(pos.y,y),num(pos.z,L.z));o.connect(p);made.push(p)}else if(pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;p.connect(to||A.fx);o.connect(p);made.push(p)}else o.connect(to||A.fx);
   if(rv){const w=G(rv*(pos?.7:1),A.rv);o.connect(w);made.push(w)}
@@ -99,26 +107,29 @@ export function makeSound(opt={}){
   add('last',[n-1,n]);add('tail',[n-2,n]);add('tail3',[n-3,n]);for(let i=1;i<n-1;i++){add('mid',[i,i+1]);if(i+2<n)add('mid2',[i,i+2])}if(n>1)add('first',[0,1]);if(n>5)for(let i=1;i<n-3;i++)add('two',[i,i+1],[n-1,n]);
   const old=recent[key]||(recent[key]=[]),P=O.filter(o=>!old.includes(o[0])),kinds=[...new Set((P.length?P:O).map(o=>o[1]))].filter((k,_,a)=>a.length<2||k!==last.plan);if(!O.length||O.length===1&&old.length&&old[0]===O[0][0]){old.length=0;return null}
   const k=kinds[Math.random()*kinds.length|0],L_=(P.length?P:O).filter(o=>o[1]===k),o=L_[Math.random()*L_.length|0];last.plan=k;old.push(o[0]);while(old.length>Math.min(2,Math.max(1,O.length-1)))old.shift();return o[2]}
- function say_(key,gain,rate,at=0,force){const t0=now()+at,v=G(1),n=G(1,v),s=c.createBufferSource(),d=A.buf[key].duration/rate;v.gain.value=gain*.8;v.connect(A.mouth);s.buffer=A.buf[key];s.playbackRate.value=rate;s.connect(n);s.start(t0);const all=[v,n];let z=null;A.deep=null;
-  const w=A.words[key+'d'];if(w&&A.buf[key+'d']&&(force||Math.random()<(HOT.test(key)?.65:.34)/(A.buf[key+'w']?.72:1))){const p=plan(key,w);if(p){const m=G(0,v),F=.009;z=c.createBufferSource();z.buffer=A.buf[key+'d'];z.playbackRate.value=rate;z.connect(m);z.start(t0);all.push(m);A.deep=p;
+ let sayN=0;
+ function say_(key,gain,rate,at=0,force){
+  const miss=[key,A.words[key+'d']?key+'d':key].filter(k=>!A.buf[k]&&raw[k]);if(miss.length){const n=++sayN,d=dur(key)/rate;A.cur=null;A.key=key;A.kg=gain;A.curEnd=now()+at+d+.1;Promise.all(miss.map(need)).then(()=>{if(n===sayN&&A.buf[key])say_(key,gain,rate,at,force)});return at+d}
+  used(key);used(key+'d');sayN++;const t0=now()+at,v=G(1),n=G(1,v),s=c.createBufferSource(),d=A.buf[key].duration/rate;v.gain.value=gain*.8;v.connect(A.mouth);s.buffer=A.buf[key];s.playbackRate.value=rate;s.connect(n);s.start(t0);const all=[v,n];let z=null;A.deep=null;
+  const w=A.words[key+'d'];if(w&&A.buf[key+'d']&&(force||Math.random()<(HOT.test(key)?.65:.34)/(have(key+'w')?.72:1))){const p=plan(key,w);if(p){const m=G(0,v),F=.009;z=c.createBufferSource();z.buffer=A.buf[key+'d'];z.playbackRate.value=rate;z.connect(m);z.start(t0);all.push(m);A.deep=p;
     for(const[a,b]of p){const x=t0+Math.max(.012,a/rate),y=t0+b/rate;if(a<0){n.gain.setValueAtTime(0,t0);m.gain.setValueAtTime(1.12,t0)}else{n.gain.setValueAtTime(1,x-F);n.gain.linearRampToValueAtTime(0,x+F);m.gain.setValueAtTime(0,x-F);m.gain.linearRampToValueAtTime(1.12,x+F);
       if(Math.random()<.7)play(any('sw',6),{g:rnd(.25,.5)*gain*.8,rate:rnd(.8,1.1),at:Math.max(0,at+a/rate-.07),to:A.mouth,rv:0})}
      if(b<90){n.gain.setValueAtTime(0,y-F);n.gain.linearRampToValueAtTime(1,y+F);m.gain.setValueAtTime(1.12,y-F);m.gain.linearRampToValueAtTime(0,y+F)}}}}
   s.onended=()=>all.forEach(q=>q.disconnect());A.cur=s;A.cur2=z;A.curG=v;A.key=key;A.kg=gain;A.curEnd=t0+d;if(now()>quiet)duck(.5,Math.max(.1,d-.35));return at+d}
- function mouth(key,gain=1.25,rate,force){if(!c||!A.buf[key])return 0;const w=!force&&A.buf[key+'w']&&last.take!==key+'w'&&Math.random()<(A.hid&&A.dist<8?.6:.3)?key+'w':key;last.take=w;hush(.03);return say_(w,gain,rate||rnd(.97,1.03),0,force)}
+ function mouth(key,gain=1.25,rate,force){if(!c||!have(key))return 0;const w=!force&&have(key+'w')&&last.take!==key+'w'&&Math.random()<(A.hid&&A.dist<8?.6:.3)?key+'w':key;last.take=w;hush(.03);return say_(w,gain,rate||rnd(.97,1.03),0,force)}
  // laughs: a shuffled bag per mood, never the same clip twice running
  const MOOD={chase:['laugh',11,'mad',4,'wheeze',5,'fall',4],near:['low',5,'wheeze',5,'hush',3,'low',5,'fall',2],far:['laugh',11,'low',5,'wheeze',5,'fall',4]};
  function cackle(gain=1.1){if(!c)return 0;const m=her.state==='chase'||her.state==='caught'?'chase':A.dist<9?'near':'far';let b=bags[m];if(!b||!b.length){b=bags[m]=[];for(let i=0;i<MOOD[m].length;i+=2)for(let j=0;j<MOOD[m][i+1];j++)b.push(MOOD[m][i]+j);b.sort(()=>Math.random()-.5)}
-  let k=b.pop();if(k===last.laugh&&b.length)k=b.pop();if(!A.buf[k])return 0;last.laugh=k;
-  if(busy()&&/^caught/.test(A.key)){play(k,{g:.32,rate:rnd(.88,.96),rv:.35});return A.buf[k].duration}// under her last words, not over them
+  let k=b.pop();if(k===last.laugh&&b.length)k=b.pop();if(!have(k))return 0;last.laugh=k;
+  if(busy()&&/^caught/.test(A.key)){play(k,{g:.32,rate:rnd(.88,.96),rv:.35});return dur(k)}// under her last words, not over them
   hush(.03);return say_(k,gain,rnd(.94,1.05))}
  // for the landing page: the picture tears. s = 0..1, stronger = longer and louder. Never starts or wakes the audio
- function glitch(s=.6){if(!c||A.muted||(c.state!=='running'&&!opt.ctx))return 0;s=clamp(num(s,.6));const b=clamp(Math.round(s*5.4),0,5);let i;do i=b+(Math.random()*3|0);while(i===last.gl);last.gl=i;const k='glitch'+i;if(!A.buf[k])return 0;const rate=rnd(.92,1.08);sink(s,Math.min(1.2,A.buf[k].duration/rate));play(k,{g:.062+.098*s,rate,pan:rnd(-.3,.3),rv:.1,lp:2800,soft:.02});return A.buf[k].duration/rate}
- const her1=(k,g)=>{if(A.buf[k]&&!busy())say_(k,g,rnd(.96,1.04))};
+ function glitch(s=.6){if(!c||A.muted||(c.state!=='running'&&!opt.ctx))return 0;s=clamp(num(s,.6));const b=clamp(Math.round(s*5.4),0,5);let i;do i=b+(Math.random()*3|0);while(i===last.gl);last.gl=i;const k='glitch'+i;if(!have(k))return 0;const rate=rnd(.92,1.08);sink(s,Math.min(1.2,dur(k)/rate));play(k,{g:.062+.098*s,rate,pan:rnd(-.3,.3),rv:.1,lp:2800,soft:.02});return dur(k)/rate}
+ const her1=(k,g)=>{if(have(k)&&!busy())say_(k,g,rnd(.96,1.04))};
  function busy(){return!!c&&now()<A.curEnd}
  // she keeps still for s seconds: no humming, breathing or whispering of her own accord
  function still(s){humT=Math.max(humT,s);wetT=Math.max(wetT,s);earT=Math.max(earT,s)}
- function hush(t=.06){if(c&&A.cur&&busy()){A.curG.gain.setTargetAtTime(0,now(),t/3);cut(A.cur,t);cut(A.cur2,t);duck(1,.01,.2)}A.cur=null;A.curEnd=0}
+ function hush(t=.06){sayN++;if(c&&A.cur&&busy()){A.curG.gain.setTargetAtTime(0,now(),t/3);cut(A.cur,t);cut(A.cur2,t);duck(1,.01,.2)}A.cur=null;A.curEnd=0}
  function listener(p,h){if(!c||!p)return;Object.assign(L,{x:num(p.x,L.x),y:num(p.y,1.6),z:num(p.z,L.z)});const l=c.listener,fx=num(p.fx,0),fy=clamp(num(p.fy,0),-.98,.98),fz=num(p.fz,-1);
   if(l.positionX){const t=now();for(const[k,v]of[['positionX',L.x],['positionY',L.y],['positionZ',L.z],['forwardX',fx],['forwardY',fy],['forwardZ',fz],['upX',0],['upY',1],['upZ',0]])l[k].setValueAtTime(v,t)}else{l.setPosition(L.x,L.y,L.z);l.setOrientation(fx,fy,fz,0,1,0)}
   if(h){her.x=num(h.x,her.x);her.z=num(h.z,her.z);her.state=h.state||her.state;her.wall=!!h.wall;setPos(A.pan,her.x,.1,her.z);setPos(A.vpan,her.x,1.7,her.z);

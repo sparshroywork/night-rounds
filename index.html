@@ -10,12 +10,12 @@
 <link rel="preload" as="image" type="image/webp" href="assets/logo.webp" fetchpriority="high">
 <!-- the modules are fetched together instead of one after the other; data-b is the size sent, for the loading bar -->
 <link rel="modulepreload" href="next/lib/three.nr.js" data-b="217847">
-<link rel="modulepreload" href="hd/game.js" data-b="29579">
-<link rel="modulepreload" href="hd/world.js" data-b="15475">
+<link rel="modulepreload" href="hd/game.js" data-b="30011">
+<link rel="modulepreload" href="hd/world.js" data-b="15935">
 <link rel="modulepreload" href="hd/agnes.js" data-b="14417">
 <link rel="modulepreload" href="hd/agnes-face.js" data-b="5347">
 <link rel="modulepreload" href="hd/agnes-hair.js" data-b="7480">
-<link rel="modulepreload" href="hd/sound.js" data-b="9115">
+<link rel="modulepreload" href="hd/sound.js" data-b="9857">
 <link rel="modulepreload" href="hd/reveal.js" data-b="12804">
 <!-- fonts must not hold up the first picture -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital@1&family=Special+Elite&family=Archivo:wght@400;600;800&family=IBM+Plex+Mono:wght@500;600&family=Caveat:wght@700&display=swap" media="print" onload="this.media='all'">
@@ -388,10 +388,6 @@ html.nrl #cont:not([hidden]):disabled{display:inline-flex}/* keeps its place, so
 .ldb.prep i{transition:transform 7s cubic-bezier(.08,.6,.2,1)}
 #ldt{margin:16px 0 0;min-height:3em;font:italic 400 19px/1.5 'Crimson Pro',Georgia,serif;color:#e4e0cf;text-align:center;text-wrap:balance;transition:opacity .35s}#ldt.sw{opacity:0}
 #lde{text-align:center}#lde p{margin:0 0 16px;font-size:15.5px;line-height:1.5;color:#e4e0cf}#ldp.slow #ldt{display:none}#ldp.bad>*:not(#lde){display:none}
-#ldp.ask>*:not(#ldgo):not(.srs){display:none}
-#ldgo{display:block;width:100%;min-height:64px;padding:0;border:0;background:none;cursor:pointer;color:#f3efdc;font:italic 400 27px/1.2 'Crimson Pro',Georgia,serif;letter-spacing:.02em;text-shadow:0 1px 14px rgba(0,0,0,.9);animation:ldGo .9s ease both}#ldgo[hidden]{display:none}
-#ldgo span{display:inline-block;padding:12px 26px 13px;border-bottom:1px solid rgba(232,60,50,.75);animation:ldGo2 3.4s ease-in-out .9s infinite alternate}#ldgo:hover span{border-bottom-color:#ff5a4a;color:#fff}#ldgo:focus-visible{outline:2px solid #e8e2a0;outline-offset:4px;border-radius:4px}
-@keyframes ldGo{from{opacity:0}}@keyframes ldGo2{to{opacity:.62}}html.nrl:has(#ldp.ask){cursor:pointer}
 .srs{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 h1.logo img{transition:opacity .5s}html.nrl h1.logo img.wait{opacity:0}
 #menu .topbar,.tag,.cta,#menu .foot{transition:opacity .8s ease .35s}
@@ -399,7 +395,7 @@ html.nrl #menu .topbar,html.nrl .tag,html.nrl .cta{opacity:0;visibility:hidden;t
 html.nrl:not(.ask) #menu .foot span:first-child{visibility:visible!important}
 @media(max-width:760px) and (orientation:portrait){#ldt{margin-top:14px;font-size:18px}html.nrl .foot{justify-content:center}}
 @media(max-height:560px){#ldp{margin-top:12px}#ldt{margin-top:9px;font-size:16.5px;line-height:1.4;min-height:2.8em}.ldr{font-size:13px}.ldr output{font-size:17px}#lde p{font-size:13.5px;line-height:1.4;margin-bottom:8px}#lde .primary.brush{min-height:44px}}
-@media(prefers-reduced-motion:reduce){#ldf .sw,#ldc .hz,#ldgo,#ldgo span{animation:none}#ldf .hd{animation:none;transform:rotate(6deg)}#ldc canvas.on,#ldc canvas.soft{animation:ldIn .7s ease both}#ldf{transition:opacity .5s}#ldk{transition-duration:.45s}}
+@media(prefers-reduced-motion:reduce){#ldf .sw,#ldc .hz{animation:none}#ldf .hd{animation:none;transform:rotate(6deg)}#ldc canvas.on,#ldc canvas.soft{animation:ldIn .7s ease both}#ldf{transition:opacity .5s}#ldk{transition-duration:.45s}}
 </style>
 </head>
 <body>
@@ -497,7 +493,7 @@ html.nrl:not(.ask) #menu .foot span:first-child{visibility:visible!important}
    <h1 class="logo"><img src="assets/logo.webp" alt="Night Rounds" width="1040" height="548" draggable="false"></h1>
    <div id="ld"><div id="ldp"><div class="ldr"><span id="lds">Opening the ward</span><span class="mb" id="ldm"></span><output id="ldn" aria-hidden="true">0%</output></div>
     <div class="ldb" id="ldb" role="progressbar" aria-label="Loading Night Rounds" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
-    <p id="ldt"></p><button id="ldgo" hidden><span></span></button><div id="lde" hidden><p></p><button class="primary brush" id="ldg"><span>Reload</span></button></div><span class="srs" role="status" id="ldl"></span></div></div>
+    <p id="ldt"></p><div id="lde" hidden><p></p><button class="primary brush" id="ldg"><span>Reload</span></button></div><span class="srs" role="status" id="ldl"></span></div></div>
    <p class="tag">Ward 13 never closed.</p>
    <div class="cta">
     <button class="primary brush" id="cont" hidden><svg class="pi" viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1l10 6-10 6z" fill="currentColor"/></svg><span>Continue</span></button>
@@ -515,9 +511,11 @@ html.nrl:not(.ask) #menu .foot span:first-child{visibility:visible!important}
  var D=document,H=D.documentElement,$=function(i){return D.getElementById(i)},now=function(){return performance.now()};
  if(window.NR_WRAP)return;
  H.classList.add('nrl');
- try{var cs=JSON.parse(sessionStorage.getItem('nr-carry')||'null');if(cs&&cs.phase>0&&cs.phase<5){$('cont').hidden=false;$('play').className='link alt';$('play').textContent='New game'}}catch(e){}/* a game carried over shows two buttons: set now, so the logo does not shift later */
+ try{var cs=JSON.parse(sessionStorage.getItem('nr-carry')||sessionStorage.getItem('nr-keep')||'null');if(cs&&cs.phase>0&&cs.phase<5){$('cont').hidden=false;$('play').className='link alt';$('play').textContent='New game'}}catch(e){}/* a game carried over shows two buttons: set now, so the logo does not shift later */
  var FILES=[['assets/hd/props.glb',5441592],['assets/hd/shell.glb',1416324],['assets/hd/layout.json',34382],['assets/hd/probes.bin',190080],['assets/hd/light_a.webp',191740],['assets/hd/light_b.webp',177520],['assets/hd/light_c.webp',190320],['assets/hd/t_ceil_d.webp',79998],['assets/hd/t_ceil_n.webp',85196],['assets/hd/t_ceil_r.webp',3250],['assets/hd/t_floor_d.webp',63164],['assets/hd/t_floor_n.webp',2756],['assets/hd/t_floor_r.webp',7654],['assets/hd/t_paint_d.webp',27672],['assets/hd/t_paint_n.webp',138230],['assets/hd/t_paint_r.webp',862],['assets/hd/t_raw_d.webp',144702],['assets/hd/t_raw_n.webp',48068],['assets/hd/t_raw_r.webp',1328],['assets/hd/t_tile_d.webp',57074],['assets/hd/t_tile_n.webp',65460],['assets/hd/t_tile_r.webp',12070],['assets/hd/t_trim_d.webp',22002],['assets/hd/t_trim_n.webp',1116],['assets/hd/t_trim_r.webp',2448],['assets/hd/calm_head.bin',436032],['assets/hd/calm_body.bin',620913],['assets/hd/calm_skin.webp',44826],['assets/hd/calm_nr.webp',51804],['assets/hd/audio/title.mp3',1081513],['assets/hd/calm_eye.webp',4458],['assets/hd/calm_hair.webp',43112],['assets/hd/calm_hairn.webp',5222],['assets/hd/calm_lash.webp',14830],['assets/hd/face.glb',550004],['assets/hd/face_d.webp',145854],['assets/hd/face_eye.webp',55978],['assets/hd/face_mouth_d.webp',29062],['assets/hd/face_mouth_n.webp',28012,1],['assets/hd/face_n.webp',445166,1],['assets/hd/face_r.webp',69264],['assets/hd/hair.glb',568324],['assets/hd/hair_a.webp',233132],['assets/hd/hair_body.webp',71140],['assets/hd/hair_cap.webp',31028],['assets/hd/hair_skin.webp',69148],['assets/hd/nurse.glb',194384],['assets/hd/nurse_d.webp',339722],['assets/hd/nurse_m.webp',25092],['assets/hd/nurse_n.jpg',221716,1]];
  var low=matchMedia('(pointer:coarse)').matches,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ /* phones get a lighter copy of these, from assets/hd/m/ (tools/mobile/make.py): a phone closes a page that holds too much */
+ var PHONE={"calm_hair.webp":32142,"calm_nr.webp":27912,"calm_skin.webp":10134,"face_d.webp":65362,"face_n.webp":156052,"hair_a.webp":114310,"hair_body.webp":27882,"hair_skin.webp":30540,"light_a.webp":100638,"light_b.webp":78576,"light_c.webp":88612,"nurse_d.webp":100102,"nurse_m.webp":13838,"t_floor_n.webp":1058,"t_paint_n.webp":31596,"t_raw_n.webp":11512,"t_tile_n.webp":25952,"props.glb":4811452};
  var L=null;try{if(window.NR_INNER&&parent!==window&&parent.NR_LOAD)L=parent.NR_LOAD.store}catch(e){}
  /* ---- downloads */
  if(!L){L={f:{},mods:0,modT:0,last:now(),t:Date.now()};
@@ -528,7 +526,7 @@ html.nrl:not(.ask) #menu .foot span:first-child{visibility:visible!important}
     if(!r.body||!r.body.getReader)return r.blob();
     var rd=r.body.getReader(),ch=[];return (function go(){return rd.read().then(function(x){if(x.done)return new Blob(ch,{type:ty});ch.push(x.value);e.got+=x.value.length;L.last=Date.now();return go()})})()
    }).then(function(b){e.got=e.size=b.size;e.ok=true;L.last=Date.now();return b},function(x){e.got=0;if(x.no||n>1){e.got=e.size;e.bad=true;throw x}return new Promise(function(y){setTimeout(y,700*(n+1))}).then(function(){return pull(e,n+1)})})};
-  L.blob=function(u,size){var k=key(u),e=L.f[k];if(!e||!e.p){e=L.f[k]={u:u,size:size||6e4,got:0};e.p=pull(e,0);e.p.catch(function(){})}if(!size)e.used=1;return e.p};
+  L.blob=function(u,size){var k=key(u),e=L.f[k];if(!e||!e.p){var n=k.replace('assets/hd/','');if(low&&PHONE[n]&&u.indexOf('/m/')<0){u=u.replace('assets/hd/','assets/hd/m/');size=size&&PHONE[n]}e=L.f[k]={u:u,size:size||6e4,got:0};e.p=pull(e,0);e.p.catch(function(){})}if(!size)e.used=1;return e.p};
   FILES.forEach(function(f){if(!(f[2]&&low))L.blob(f[0],f[1])});
   D.querySelectorAll('link[rel=modulepreload]').forEach(function(l){var b=+l.dataset.b;L.modT+=b;l.addEventListener('load',function(){if(!l.d){l.d=1;L.mods+=b;L.last=Date.now()}})})}
  var all=function(){var g=L.mods,t=L.modT,k;for(k in L.f){var e=L.f[k];if(!e.bad){t+=Math.max(e.size,e.got);g+=e.got}}return[g,t]};
@@ -594,17 +592,13 @@ html.nrl:not(.ask) #menu .foot span:first-child{visibility:visible!important}
  $('ldl').textContent='Loading Night Rounds';
  requestAnimationFrame(tick);
  var raf=function(){return new Promise(function(y){requestAnimationFrame(y)})},wait=function(ms){return new Promise(function(y){setTimeout(y,ms)})};
- /* browsers keep a page silent until it is clicked, so the ward waits for one: the music can then start with the picture (hd/sound.js) */
- function ask(){return new Promise(function(y){var b=$('ldgo');b.firstChild.textContent=(low?'Tap':'Click')+' to enter';$('ldl').textContent='Ready';$('ldp').classList.add('ask');b.hidden=false;b.focus({preventScroll:true});
-   function go(e){if(e.type==='keydown'){if(e.key!=='Enter'&&e.key!==' '||e.repeat)return;e.preventDefault()}D.removeEventListener('click',go,true);D.removeEventListener('keydown',go,true);D.dispatchEvent(new Event('nr-enter'));y()}
-   D.addEventListener('click',go,true);D.addEventListener('keydown',go,true)})}
  window.NR_LOAD={store:L,blob:function(u){return L.blob(u)},
   /* the game's modules are running (0), then how far the ward is built, 0 to 1 */
   step:function(k){L.mods=L.modT;L.last=Date.now();prep=Math.max(prep,.01,k);performance.mark('nr-step-'+k)},
   /* call when frames are being drawn. Opens the landing page once they run smoothly; show() fades the picture in */
   done:function(show){var fr=D.fonts?Promise.all(["600 14px Archivo","800 17px Archivo","italic 24px 'Crimson Pro'","700 25px Caveat"].map(function(x){return D.fonts.load(x)})).catch(function(){}):0;
    performance.mark('nr-built');return raf().then(raf).then(function(){performance.mark('nr-drawn');var ok=0,s=now(),p=s;return (function go(){return raf().then(function(){var t=now(),g=t-p;p=t;ok=g<80?ok+1:0;if(ok<2&&t-s<900)return go()})})()}).then(function(){performance.mark('nr-smooth');return Promise.race([fr,wait(1500)])}).then(function(){return wait(Math.max(0,800-now()))}).then(function(){
-    performance.mark('nr-ready');say(100);return ask()}).then(function(){$('ldp').classList.add('out');C.classList.add('out');return wait(calm?470:240)}).then(function(){
+    performance.mark('nr-ready');say(100);$('ldp').classList.add('out');C.classList.add('out');return wait(calm?470:240)}).then(function(){
     gone=true;removeEventListener('resize',re);H.classList.remove('nrl');show();$('ldl').textContent='Ready';C.style.transition='opacity .1s';C.remove();cvs=[];wk&&wk.terminate();$('ldp').hidden=true;
     if(/^(localhost|127\.)/.test(location.hostname))for(var k in L.f){var e=L.f[k];if(!e.used)console.warn('loading list: not used, remove',k);else if(!FILES.some(function(x){return x[0]===k}))console.warn('loading list: add',k,e.size)}
     L.f={};D.dispatchEvent(new Event('nr-open'))})},

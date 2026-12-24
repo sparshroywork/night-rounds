@@ -29,7 +29,7 @@ export async function makeWorld({cv,coarse,S,C,R,ch,roomName,cellOf,progress}){
  const NL=window.NR_LOAD,step=k=>progress&&progress(k),grab=async u=>{if(NL)return new Response(await NL.blob(u)).arrayBuffer();const r=await fetch(u);if(!r.ok)throw new Error('missing '+u);return r.arrayBuffer()};
  const tl=new T.TextureLoader(man),gl=V.gl=new T.GLTFLoader(man);gl.setMeshoptDecoder(T.MeshoptDecoder);gl.loadAsync=async u=>gl.parseAsync(await grab(u),'');
  const tex=V.tex=(f,o={})=>(NL?NL.blob(HD+f).then(b=>URL.createObjectURL(b)):Promise.resolve(HD+f)).then(u=>new Promise((s,r)=>tl.load(u,t=>{if(NL)URL.revokeObjectURL(u);t.flipY=false;if(o.srgb)t.colorSpace=T.SRGBColorSpace;if(o.rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=o.an||1;if(o.flat){t.generateMipmaps=false;t.minFilter=T.LinearFilter}Promise.race([t.image.decode?t.image.decode():0,new Promise(r=>setTimeout(r,300))]).catch(()=>{}).then(()=>s(t))},undefined,()=>r(new Error('missing '+f)))));
- const ren=V.ren=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+ const ren=V.ren=new T.WebGLRenderer({canvas:cv,antialias:!coarse/* phones always draw through the film look, which smooths edges itself */,powerPreference:'high-performance'});
  ren.toneMapping=T.AgXToneMapping;ren.toneMappingExposure=2.6;ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;
  const scene=V.scene=new T.Scene();scene.background=new T.Color(0x010203);scene.fog=new T.FogExp2(0x030607,.034);
  const cam=V.camera=new T.PerspectiveCamera(72,1,.05,70);cam.rotation.order='YXZ';scene.add(cam);
@@ -162,7 +162,7 @@ export async function makeWorld({cv,coarse,S,C,R,ch,roomName,cellOf,progress}){
  // a tube hangs just under the ceiling: its glow fades out before the ceiling can slice it
  const soft=m=>{m.onBeforeCompile=s=>{s.vertexShader='varying float vHy;\n'+s.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\nvHy=cameraPosition.y+dot(viewMatrix[1].xyz,mvPosition.xyz);');s.fragmentShader='varying float vHy;\n'+s.fragmentShader.replace('#include <opaque_fragment>','diffuseColor.a*=1.-smoothstep('+f(H-.55)+','+f(H-.02)+',vHy);\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'nrhalo'};
  const HC={tube:[2.6,0xbfffe6,.30],red:[1.5,0xff2414,.42],desk:[.8,0xff9c4a,.4],oil:[.9,0xff8a35,.45],bulb:[1.2,0xffa050,.42],exit:[1.1,0x30ff80,.09]};
- L.lamps.forEach((l,i)=>{const[s,c,o]=HC[l.kind]||HC.bulb;const h=halo(l.x,l.y-(l.kind==='tube'?.32:0),l.z,s,c,o);if(l.kind==='tube')soft(h.material);V.lamps.push({...l,h,ph:i*2.37,lv:l.g==='C'?0:1,on:l.g!=='C',at:0,rm:roomName(cellOf(l.x),cellOf(l.z)),zk:zoneOf(l.x,l.z)})});
+ L.lamps.forEach((l,i)=>{const[s,c,o]=HC[l.kind]||HC.bulb;const h=halo(l.x,l.y-(l.kind==='tube'?.32:0),l.z,s,c,coarse?o*.65:o);if(l.kind==='tube')soft(h.material);V.lamps.push({...l,h,ph:i*2.37,lv:l.g==='C'?0:1,on:l.g!=='C',at:0,rm:roomName(cellOf(l.x),cellOf(l.z)),zk:zoneOf(l.x,l.z)})});
  const LB=V.lamps.filter(l=>l.g==='B'),LC=V.lamps.filter(l=>l.g==='C'),W=[];
  const weigh=(ls)=>{const out=[];for(let r=0;r<R;r++)for(let c=0;c<C;c++){const x=c*S+1,z=r*S+1,rm=roomName(c,r);let w=ls.map(l=>{const d=Math.hypot(l.x-x,l.z-z);return (l.rm===rm?1:.03)/(1+d*d*d*d*.02)});const s=w.reduce((a,b)=>a+b,0)||1;const top=w.map((v,i)=>[i,v/s]).filter(q=>q[1]>.03);out.push(top)}return out};
  const wB=weigh(LB),wC=weigh(LC);
@@ -224,16 +224,18 @@ export async function makeWorld({cv,coarse,S,C,R,ch,roomName,cellOf,progress}){
    #include <colorspace_fragment>
    float g=h(u*vec2(917.,613.))-.5;gl_FragColor.rgb+=g*.010;}`}));fs.frustumCulled=false;const fsS=new T.Scene();fsS.add(fs);const oc=new T.OrthographicCamera(-1,1,1,-1,0,1);
  V.hurt=fs.material.uniforms.hurt;V.film=fs;/* the title page's break-ups (reveal.js) swap this material for a moment */
- V.resize=()=>{const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,coarse?[1,1.35,1.75][V.q]:[1,1.4,1.75][V.q]);ren.setPixelRatio(dpr);ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=cam.aspect>1.95?64:72;cam.updateProjectionMatrix();
+ /* phones stay on one look, so lamps and shadows never change in the middle of a shift: a slow phone only gets fewer pixels (V.ps) */
+ V.ps=0;const PS=[1.35,1.05,.8];
+ V.resize=()=>{const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,coarse?PS[V.ps]:[1,1.4,1.75][V.q]);ren.setPixelRatio(dpr);ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=cam.aspect>1.95?64:72;cam.updateProjectionMatrix();
   const W=Math.round(w*dpr),Hh=Math.round(h*dpr);fs.material.uniforms.asp.value=w/h;
-  if(V.q>0){if(!rt){rt=new T.WebGLRenderTarget(W,Hh,{type:T.HalfFloatType,samples:4});bloom=new T.UnrealBloomPass(new T.Vector2(W/2,Hh/2),.42,.65,.6);bloom.highPassUniforms.smoothWidth.value=.6/* glow comes in gradually, no popping at a hard limit */}rt.setSize(W,Hh);bloom.setSize(W,Hh)}
+  if(V.q>0){if(!rt){rt=new T.WebGLRenderTarget(W,Hh,{type:T.HalfFloatType,samples:4});bloom=new T.UnrealBloomPass(new T.Vector2(W/2,Hh/2),.42,.65,.6);if(coarse){/* the glow is a fixed number of pixels wide, so on a small screen it spreads much further: narrower and weaker here. No single spark may flare the whole picture */bloom.strength=.26;bloom.radius=.25;const hp=bloom.materialHighPassFilter;hp.fragmentShader=hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );','vec4 texel = min(texture2D( tDiffuse, vUv ),vec4(12.));');hp.needsUpdate=true}bloom.highPassUniforms.smoothWidth.value=.6/* glow comes in gradually, no popping at a hard limit */}const sm=coarse&&V.ps?2:4;if(rt.samples!==sm){rt.samples=sm;rt.dispose()}rt.setSize(W,Hh);if(coarse)bloom.setSize(Math.round(w*1.2),Math.round(h*1.2));else bloom.setSize(W,Hh)}
   const wantM=V.q>1;if(wantM){if(!mir)mir=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter});mir.setSize(Math.max(2,W>>1),Math.max(2,Hh>>1));U.uRT.value=mir.texture}
   const fm=byName.get('floor');if(fm&&!!fm.defines.NR_REFL!==wantM){if(wantM)fm.defines.NR_REFL='';else delete fm.defines.NR_REFL;fm.needsUpdate=true}U.uRK.value=wantM?1:0;
   for(const m of shellM)if(!!m.defines.NR_LOW!==(V.q<1)){if(V.q<1)m.defines.NR_LOW='';else delete m.defines.NR_LOW;m.needsUpdate=true}
   dust.material.uniforms.px.value=dpr*2;bm.uniforms.k.value=V.q?1:2.2;dust.material.uniforms.k.value=V.q?.12:.34;
   const k=[512,1024,2048][V.q];torch.castShadow=V.q>0;if(torch.shadow.mapSize.x!==k){torch.shadow.mapSize.set(k,k);if(torch.shadow.map){torch.shadow.map.dispose();torch.shadow.map=null}}
   document.body.classList.toggle('film',V.q>0)};
- V.setQ=q=>{V.q=Math.max(0,Math.min(2,q));V.resize()};
+ V.setQ=q=>{if(coarse)return;V.q=Math.max(0,Math.min(2,q));V.resize()};
  const bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);V.noMirror=[];
  V.render=()=>{V.cull();
   if(V.q>1&&mir&&floor){vc.projectionMatrix.copy(cam.projectionMatrix);vc.projectionMatrixInverse.copy(cam.projectionMatrixInverse);vc.position.set(cam.position.x,-cam.position.y,cam.position.z);vc.rotation.set(-cam.rotation.x,cam.rotation.y,-cam.rotation.z);vc.updateMatrixWorld();U.uRM.value.copy(bias).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);
@@ -243,7 +245,7 @@ export async function makeWorld({cv,coarse,S,C,R,ch,roomName,cellOf,progress}){
   if(V.q>0){ren.setRenderTarget(rt);ren.clear();ren.render(scene,cam);bloom.render(ren,null,rt,0,false);ren.setRenderTarget(null);fs.material.uniforms.tD.value=rt.texture;ren.render(fsS,oc)}else ren.render(scene,cam);
   ren.shadowMap.autoUpdate=true};
  /* steady frame rate: drop a level if frames stay slow, try no more than twice */
- let ft_=0,fc=0,drops=0,warm=0,fade=0;V.auto=(dt)=>{if(document.hidden||V.lockQ)return;if(fade>0){/* the floor reflection fades out before it is switched off */fade=Math.max(0,fade-Math.min(dt,.05)/2);U.uRK.value=fade;if(!fade){warm=1.5;V.setQ(1)}return}if((warm+=dt)<4)return;ft_+=dt;if(++fc<90)return;const a=ft_/fc;ft_=fc=0;if(a>1/34&&V.q>0&&drops<2){drops++;if(V.q>1)fade=1;else{warm=1.5;V.setQ(V.q-1)}}};
+ let ft_=0,fc=0,drops=0,warm=0,fade=0;V.auto=(dt)=>{if(document.hidden||V.lockQ)return;if(fade>0){/* the floor reflection fades out before it is switched off */fade=Math.max(0,fade-Math.min(dt,.05)/2);U.uRK.value=fade;if(!fade){warm=1.5;V.setQ(1)}return}if((warm+=dt)<4)return;ft_+=dt;if(++fc<90)return;const a=ft_/fc;ft_=fc=0;if(coarse){/* 30 a second is normal for a phone saving its battery */if(a>1/27&&V.ps<PS.length-1){V.ps++;warm=1.5;V.resize()}return}if(a>1/34&&V.q>0&&drops<2){drops++;if(V.q>1)fade=1;else{warm=1.5;V.setQ(V.q-1)}}};
  V.tick=(t)=>{U.uTime.value=t%1000;lamps(t)};
  /* reflections on metal and tiles: a small cube picture of the lit corridor */
  V.finish=(at=[21,1.6,17])=>{lamps(0);V.resize();const ct=new T.WebGLCubeRenderTarget(128,{type:T.HalfFloatType}),cc=new T.CubeCamera(.1,40,ct);cc.position.set(...at);const tm=ren.toneMapping;ren.toneMapping=T.NoToneMapping;const o=[...zones.values()].flatMap(z=>z.objs);o.forEach(m=>m.visible=true);cc.update(ren,scene);ren.toneMapping=tm;const pm=new T.PMREMGenerator(ren);scene.environment=pm.fromCubemap(ct.texture).texture;scene.environmentIntensity=1.5;pm.dispose();ct.dispose();for(const z of zones.values())z.on=true;lx=1e9};

@@ -54,7 +54,7 @@ const roomName=(c,r)=>{
  if(c<8)return 'Changing room';if(c<16)return 'Ward C';if(c<24)return 'Pharmacy';return 'Generator room'};
 
 /* ---------- picture and sound ---------- */
-let V,scene,camera,agnes,reveal,lockIn,held,heldK=1;const S_=makeSound(),A=S_.A,sfx=S_.sfx;
+let V,scene,camera,agnes,reveal,lockIn,held,heldK=1;const S_=makeSound({lean:coarse}),A=S_.A,sfx=S_.sfx;
 const cv=$('world');
 const meshes={genFuses:[]},items=[],deco=[],drawers=[],hides=[],chevs=[],cellBox=new Map();let routeKey='',route=[];
 const lit=o=>V.patch(new T.MeshStandardMaterial(o));
@@ -78,7 +78,7 @@ function cardModel(){const g=new T.Group();
  const strap=new T.Mesh(new T.TorusGeometry(.14,.011,4,36),lit({color:0x7a1414,roughness:.9}));strap.rotation.x=Math.PI/2;strap.scale.set(1,.6,1);strap.position.set(-.27,.006,.01);g.add(strap);
  return g}
 async function build(progress){
- V=await makeWorld({cv,coarse,S,C,R,ch,roomName,cellOf,progress});scene=V.scene;camera=V.camera;progress(.4);
+ V=await makeWorld({cv,coarse,S,C,R,ch,roomName,cellOf,progress});scene=V.scene;camera=V.camera;try{if(coarse)V.ps=Math.min(2,+sessionStorage.getItem('nr-lost')||0)}catch(e){}progress(.4);
  agnes=await loadAgnes({T,gl:V.gl,tex:V.tex,patch:m=>V.patch(m),coarse});scene.add(agnes.group);agnes.group.traverse(o=>{if(o.material?.defines){o.material.defines.NR_HER='';o.material.needsUpdate=true}});
  // the landing page shows her as she was; now and then the picture breaks and the real face looks out
  reveal=makeReveal({T,V,agnes,S:S_});try{await reveal.ready}catch(e){console.warn(e)}
@@ -480,8 +480,8 @@ const FSD=window.NR_INNER?parent.document:document;const fsOK=!!(FSD.fullscreenE
 function toggleFS(e){e?.stopPropagation?.();const el=FSD.documentElement;try{if(FSD.fullscreenElement||FSD.webkitFullscreenElement){(FSD.exitFullscreen||FSD.webkitExitFullscreen).call(FSD)}else{const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);r?.catch?.(()=>{})}}catch(_){}}
 for(const ev of['fullscreenchange','webkitfullscreenchange'])FSD.addEventListener(ev,()=>{const on=!!(FSD.fullscreenElement||FSD.webkitFullscreenElement);document.body.classList.toggle('fs',on);document.querySelectorAll('.fsBtn').forEach(b=>{b.setAttribute('aria-label',on?'Exit full screen':'Full screen');b.title=on?'Exit full screen':'Full screen'});setTimeout(resize,50)});
 document.querySelectorAll('.fsBtn').forEach(b=>b.onclick=toggleFS);
-addEventListener('pointerdown',e=>{if(!muted&&!e.target.closest('#muteBtn,#menuMute,#ovMute'))startAudio()},{capture:true});
-document.addEventListener('nr-enter',()=>{if(!muted)startAudio()});// the click or key that leaves the loading screen
+// a browser keeps a page silent until it is clicked, so the landing page opens muted: the speaker button starts the music, or the shift starts the sound
+addEventListener('pointerdown',e=>{if(!muted&&(A.ctx||mode!=='menu')&&!e.target.closest('#muteBtn,#menuMute,#ovMute'))startAudio()},{capture:true});
 $('muteBtn').onclick=e=>{e.stopPropagation();toggleMute()};$('menuMute').onclick=toggleMute;$('ovMute').onclick=toggleMute;showMute();
 
 /* ---------- input ---------- */
@@ -619,8 +619,14 @@ const pe=$('prompt');if(prompt){pe.textContent=(coarse?'':'E · ')+prompt.label;
 /* ---------- save across reloads ---------- */
 function snap(){if(!st||st.phase>=5||mode==='scare'||mode==='won')return{};return{save:{v:2,phase:st.phase,fuses:st.fuses,fitted:st.fitted,taken:st.taken.slice(),key:st.key,power:st.power,salts:st.salts,stash:st.stash,searched:st.searched.slice(),guide:st.guide,found:st.found,t:st.t,spots:st.spots,sv:st.sv,px:P.hidden?W(P.hidden.ex):P.x,pz:P.hidden?W(P.hidden.er):P.z,yaw:P.yaw}}}
 function saveSnap(){}
+/* phones: a phone may close the page or take its graphics away when it runs short. The shift is written down every few seconds, and the page comes back with Continue */
+if(coarse){const keep=()=>{try{if(mode==='over'||mode==='won'||st?.over)sessionStorage.removeItem('nr-keep');else if(st&&(mode==='play'||mode==='paused')){const s=snap().save;if(s)sessionStorage.setItem('nr-keep',JSON.stringify(s))}}catch(e){}};
+ setInterval(keep,4000);addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>{if(document.hidden)keep()});
+ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();keep();let n=1;try{n=+(sessionStorage.getItem('nr-lost')||0)+1;sessionStorage.setItem('nr-lost',n)}catch(e){}if(mode==='play')pause();
+  if(n>4){$('blurb').hidden=false;$('blurb').textContent='This phone ran out of graphics memory. Close other tabs or apps, then reload the page.';return}
+  setTimeout(()=>(window.NR_INNER?window.top:window).location.reload(),500)})}
 window.claude?.hot?.snapshot?.(snap);window.__nr={P,M,A,G,items,hides,drawers,deco,meshes,get scene(){return scene},get V(){return V},get S(){return S_},get agnes(){return agnes},get reveal(){return reveal},applyPower:a=>applyPower(a),tasks,take,fitFuses,findTarget,caught,startGame,goTo,los,collide,bfs,solid,noise,hide,unhide,useSalts,saltReady,exitTry,search,progress,W,cellOf,get prompt(){return prompt},get st(){return st},get mode(){return mode}};
-function boot(data){try{const c=sessionStorage.getItem('nr-carry');if(c){sessionStorage.removeItem('nr-carry');data={save:JSON.parse(c)}}}catch(e){}saved=data?.save&&data.save.phase>0&&data.save.phase<5?data.save:null;menuButtons();
+function boot(data){try{const c=sessionStorage.getItem('nr-carry');if(c){sessionStorage.removeItem('nr-carry');data={save:JSON.parse(c)}}else if(coarse){const k=sessionStorage.getItem('nr-keep');if(k)data={save:JSON.parse(k)}}}catch(e){}saved=data?.save&&data.save.phase>0&&data.save.phase<5?data.save:null;menuButtons();
  showBest();const pb=$('play'),html=pb.innerHTML;pb.disabled=true;const cb=$('cont');cb.disabled=true;
  const NL=window.NR_LOAD,show=()=>cv.classList.add('ready');NL?.step(0);
  build(k=>{NL?.step(k)}).then(()=>{built=true;pb.disabled=cb.disabled=false;pb.innerHTML=html;menuButtons();last=performance.now()/1000;requestAnimationFrame(frame);NL?NL.done(show):show()}).catch(e=>{console.error(e);NL?.fail();pb.innerHTML=html;$('blurb').hidden=false;$('blurb').textContent='The hospital could not load. Check your connection and reload the page. If it keeps happening, this browser may not support WebGL 2.'})}
