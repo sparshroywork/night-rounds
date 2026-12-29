@@ -23,14 +23,16 @@ export function canvasTex(w,h,draw,srgb=true){const c=document.createElement('ca
 const glowT=canvasTex(128,128,g=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.18,'rgba(255,255,255,.42)');r.addColorStop(.5,'rgba(255,255,255,.09)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128)});
 
 export async function makeWorld({cv,coarse,S,C,R,ch,roomName,cellOf,progress}){
- const V={T,parts:[],lamps:[],q:coarse?1:2};
+ const V={T,parts:[],lamps:[],q:coarse?1:2,ps:0};
  const man=new T.LoadingManager();
  /* files come from the loading screen (upgrade.html), which began them before this module arrived and counts their bytes; without it they are fetched here */
  const NL=window.NR_LOAD,step=k=>progress&&progress(k),grab=async u=>{if(NL)return new Response(await NL.blob(u)).arrayBuffer();const r=await fetch(u);if(!r.ok)throw new Error('missing '+u);return r.arrayBuffer()};
  const tl=new T.TextureLoader(man),gl=V.gl=new T.GLTFLoader(man);gl.setMeshoptDecoder(T.MeshoptDecoder);gl.loadAsync=async u=>gl.parseAsync(await grab(u),'');
  const tex=V.tex=(f,o={})=>(NL?NL.blob(HD+f).then(b=>URL.createObjectURL(b)):Promise.resolve(HD+f)).then(u=>new Promise((s,r)=>tl.load(u,t=>{if(NL)URL.revokeObjectURL(u);t.flipY=false;if(o.srgb)t.colorSpace=T.SRGBColorSpace;if(o.rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=o.an||1;if(o.flat){t.generateMipmaps=false;t.minFilter=T.LinearFilter}Promise.race([t.image.decode?t.image.decode():0,new Promise(r=>setTimeout(r,300))]).catch(()=>{}).then(()=>s(t))},undefined,()=>r(new Error('missing '+f)))));
- const ren=V.ren=new T.WebGLRenderer({canvas:cv,antialias:!coarse/* phones always draw through the film look, which smooths edges itself */,powerPreference:'high-performance'});
+ {const SC=T.ShaderChunk,k='lights_fragment_begin',c='RE_Direct( directLight, geometryPosition';if(SC[k].includes(c)&&!SC[k].includes('any(greaterThan(directLight'))SC[k]=SC[k].replaceAll(c,'if(any(greaterThan(directLight.color,vec3(1e-6)))) '+c)}
+ const ren=V.ren=new T.WebGLRenderer({canvas:cv,antialias:false/* the film look smooths edges itself; the canvas only ever gets one flat picture */,stencil:false,powerPreference:'high-performance'});
  ren.toneMapping=T.AgXToneMapping;ren.toneMappingExposure=2.6;ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;
+ const zb=z=>{const k=Math.min(1,Math.max(0,(z+1)/2)),w=.05*70/(70-k*(70-.05));return Math.floor(w/3)};ren.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||zb(a.z)-zb(b.z)||a.material.id-b.material.id||a.z-b.z||a.id-b.id);
  const scene=V.scene=new T.Scene();scene.background=new T.Color(0x010203);scene.fog=new T.FogExp2(0x030607,.034);
  const cam=V.camera=new T.PerspectiveCamera(72,1,.05,70);cam.rotation.order='YXZ';scene.add(cam);
  // if a light file does not arrive the rooms are plainly lit rather than broken
@@ -79,10 +81,10 @@ export async function makeWorld({cv,coarse,S,C,R,ch,roomName,cellOf,progress}){
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','diffuseColor*=texture2D(map,vMapUv,.6);').replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness*texture2D(roughnessMap,vRoughnessMapUv,1.5).g;').replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv )','texture2D( normalMap, vNormalMapUv, 1.2 )'));
     if(opt.floor)s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
      #ifdef NR_REFL
-     {vec4 q=uRM*vec4(vNW,1.);vec2 ru=q.xy/q.w;vec3 wn=inverseTransformDirection(normal-nonPerturbedNormal,viewMatrix);ru+=wn.xz*min(.012,.03/max(.1,vViewPosition.z));
+     if(uRK>0.){{vec4 q=uRM*vec4(vNW,1.);vec2 ru=q.xy/q.w;vec3 wn=inverseTransformDirection(normal-nonPerturbedNormal,viewMatrix);ru+=wn.xz*min(.012,.03/max(.1,vViewPosition.z));
       float rf=max(roughnessFactor,.5),cs=saturate(dot(normalize(vViewPosition),nonPerturbedNormal)),fr=.035+.75*pow(max(0.,1.-cs),4.);
       float lo=1.+rf*4.2;/* a smooth 16-read blur of a finer level: one read of a coarse level swells and shrinks as the shine crosses its blocks */
-      float l2=max(0.,lo-2.);vec2 st=2.*exp2(l2)/vec2(textureSize(uRT,0));vec3 rc=vec3(0.);for(int y=0;y<4;y++)for(int x=0;x<4;x++)rc+=textureLod(uRT,ru+(vec2(float(x),float(y))-1.5)*st,l2).rgb*((x==0||x==3)?1.:3.)*((y==0||y==3)?1.:3.);rc/=64.;outgoingLight+=min(rc,vec3(3.))*fr*uRK*smoothstep(1.,.25,rf);}
+      float l2=max(0.,lo-3.);vec2 st=2.*exp2(l2)/vec2(textureSize(uRT,0));vec3 rc=vec3(0.);for(int y=0;y<4;y++)for(int x=0;x<4;x++)rc+=textureLod(uRT,ru+(vec2(float(x),float(y))-1.5)*st,l2).rgb*((x==0||x==3)?1.:3.)*((y==0||y==3)?1.:3.);rc/=64.;outgoingLight+=min(rc,vec3(3.))*fr*uRK*smoothstep(1.,.25,rf);}}
      #endif
      #include <opaque_fragment>`);
    }else{
@@ -108,6 +110,14 @@ export async function makeWorld({cv,coarse,S,C,R,ch,roomName,cellOf,progress}){
   if(!byName.has(n)){const m=new T.MeshStandardMaterial({map:st[i*3],normalMap:st[i*3+1],roughnessMap:st[i*3+2],roughness:[.72,.62,1,1,1,.85][i],metalness:0,vertexColors:!!o.geometry.attributes.color});m.normalScale.setScalar([.45,.6,.9,.8,1,.8][i]);byName.set(n,patch(m,'map',{floor:n==='floor'}));shellM.push(m)}
   o.material=byName.get(n);if(n==='floor')floor=o});
  V.shellMats=shellM;
+ /* the building comes as one mesh per surface: cut into 14 m blocks, so only what is in view is drawn and the nearest walls come first */
+ const floors=[];{const list=[],v=new T.Vector3(),bs=14;shell.scene.traverse(o=>{if(o.isMesh&&o.geometry.index)list.push(o)});
+  for(const o of list){const g=o.geometry,ix=g.index.array,ps=g.attributes.position,n=ps.count,wx=new Float32Array(n),wz=new Float32Array(n),lp=new Float32Array(n*3);for(let i=0;i<n;i++){v.fromBufferAttribute(ps,i);lp[i*3]=v.x;lp[i*3+1]=v.y;lp[i*3+2]=v.z;v.applyMatrix4(o.matrixWorld);wx[i]=v.x;wz[i]=v.z}
+   const by=new Map();for(let i=0;i<ix.length;i+=3){const a=ix[i],b=ix[i+1],c=ix[i+2],k=Math.floor((wx[a]+wx[b]+wx[c])/3/bs)*100+Math.floor((wz[a]+wz[b]+wz[c])/3/bs);let q=by.get(k);if(!q)by.set(k,q=[]);q.push(a,b,c)}
+   for(const q of by.values()){const h=new T.BufferGeometry();for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);h.setIndex(new T.BufferAttribute(new ix.constructor(q),1));const bx=h.boundingBox=new T.Box3();for(const i of q)bx.expandByPoint(v.set(lp[i*3],lp[i*3+1],lp[i*3+2]));h.boundingSphere=bx.getBoundingSphere(new T.Sphere());
+    const m=new T.Mesh(h,o.material);m.name=o.name;m.castShadow=o.castShadow;m.receiveShadow=true;m.matrixAutoUpdate=false;m.matrix.copy(o.matrix);o.parent.add(m);if(o===floor)floors.push(m)}
+   o.removeFromParent()}
+  shell.scene.updateMatrixWorld(true)}
 
  /* ---- furniture: one instanced mesh per model part and zone, moving parts on their own */
  const zoneOf=(x,z)=>{const c=Math.max(0,Math.min(C-1,cellOf(x))),r=Math.max(0,Math.min(R-1,cellOf(z))),n=roomName(c,r);return /corridor/i.test(n)?n+Math.min(2,Math.floor(c/11)):n};
@@ -156,6 +166,11 @@ export async function makeWorld({cv,coarse,S,C,R,ch,roomName,cellOf,progress}){
  V.cull=()=>{const x=cam.position.x,z=cam.position.z;if(Math.hypot(x-lx,z-lz)<.2)return;lx=x;lz=z;const me=zoneOf(x,z);
   for(const[k,o]of zones){let on=k===me;if(!on)for(const[c,r]of o.cells){const X=c*S+1,Z=r*S+1;if(ray(x,z,X-.95,Z-.95)||ray(x,z,X+.95,Z-.95)||ray(x,z,X-.95,Z+.95)||ray(x,z,X+.95,Z+.95)){on=true;break}}
    if(on!==o.on){o.on=on;for(const m of o.objs)m.visible=on}}};
+
+ /* could something about a metre wide at x,z be in the picture? Used for Agnes: she is by far the heaviest thing here, and is mostly out of sight */
+ const SPOTS=[[0,0],[.9,0],[-.9,0],[0,.9],[0,-.9],[.65,.65],[-.65,.65],[.65,-.65],[-.65,-.65]],clear=(ax,az,bx,bz)=>{/* only walls block the view: gates and the shutter have gaps */const dx=bx-ax,dz=bz-az,n=Math.ceil(Math.hypot(dx,dz)/.2);for(let i=1;i<n;i++)if(ch(cellOf(ax+dx*i/n),cellOf(az+dz*i/n))==='#')return false;return true};
+ V.sees=(x,z)=>{const dx=x-cam.position.x,dz=z-cam.position.z,d=Math.hypot(dx,dz);if(d<4)return true;let on=false;for(const[a,b]of SPOTS){const q=zones.get(zoneOf(x+a,z+b));if(!q||q.on!==false||clear(cam.position.x,cam.position.z,x+a,z+b)){on=true;break}}if(!on)return false;
+  if(Math.abs(cam.rotation.x)>.6)return true;const hf=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect);let a=Math.atan2(-dx,-dz)-cam.rotation.y;a=Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));return a<hf+Math.asin(Math.min(1,2.2/d))+.12};V.her=null;
 
  /* ---- lamps: every one has its own level, written into the cell texture */
  const halo=V.halo=(x,y,z,s,c,o=.5)=>{const m=new T.Sprite(new T.SpriteMaterial({map:glowT,color:c,blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:o,fog:true}));m.position.set(x,y,z);m.scale.setScalar(s);m.userData.o=o;scene.add(m);return m};
@@ -216,50 +231,76 @@ export async function makeWorld({cv,coarse,S,C,R,ch,roomName,cellOf,progress}){
 
  /* ---- film look */
  let rt=null,bloom=null,mir=null;const vc=new T.PerspectiveCamera();vc.rotation.order='YXZ';
- const fs=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tD:{value:null},t:U.uTime,hurt:{value:0},ca:{value:1},asp:{value:1.7}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`varying vec2 u;uniform sampler2D tD;uniform float t,hurt,ca,asp;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-  void main(){vec2 d=u-.5;float r=dot(d,d);vec2 s=d*r*(.012+hurt*.05)*ca;vec3 c=vec3(texture2D(tD,u+s).r,texture2D(tD,u).g,texture2D(tD,u-s).b);
+ const fs=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tD:{value:null},tB:{value:null},t:U.uTime,hurt:{value:0},ca:{value:1},asp:{value:1.7}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`varying vec2 u;uniform sampler2D tD,tB;uniform float t,hurt,ca,asp;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+  void main(){vec2 d=u-.5;float r=dot(d,d);vec2 s=d*r*(.012+hurt*.05)*ca;vec3 c=vec3(texture2D(tD,u+s).r,texture2D(tD,u).g,texture2D(tD,u-s).b)+texture2D(tB,u).rgb;
    c*=mix(1.,smoothstep(.98,.22,length(d*vec2(min(asp,1.8)/1.6,1.))),.62);float l=dot(c,vec3(.3,.6,.1));c=mix(c,c*vec3(.86,1.02,1.06),smoothstep(.12,.0,l));c=mix(c,vec3(l)*vec3(1.5,.25,.2),hurt*.45);gl_FragColor=vec4(c,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
    float g=h(u*vec2(917.,613.))-.5;gl_FragColor.rgb+=g*.010;}`}));fs.frustumCulled=false;const fsS=new T.Scene();fsS.add(fs);const oc=new T.OrthographicCamera(-1,1,1,-1,0,1);
  V.hurt=fs.material.uniforms.hurt;V.film=fs;/* the title page's break-ups (reveal.js) swap this material for a moment */
- /* phones stay on one look, so lamps and shadows never change in the middle of a shift: a slow phone only gets fewer pixels (V.ps) */
- V.ps=0;const PS=[1.35,1.05,.8];
- V.resize=()=>{const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,coarse?PS[V.ps]:[1,1.4,1.75][V.q]);ren.setPixelRatio(dpr);ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=cam.aspect>1.95?64:72;cam.updateProjectionMatrix();
+ /* one look for everyone. A slow device gets fewer pixels, a step at a time, and first loses the floor reflection; lamps, shadows and glow never change.
+    [look, pixels per css pixel] */
+ const STEPS=coarse?[[1,1.35],[1,1.05],[1,.8],[1,.62],[1,.48]]:[[2,1.75],[2,1.35],[1,1.35],[1,1.05],[1,.8],[1,.62],[1,.48]],MAXPX=4.4e6;
+ let LV=[];const levels=()=>{const D=Math.min(devicePixelRatio||1,Math.sqrt(MAXPX/(innerWidth*innerHeight)));LV=[];for(const[q,s]of STEPS){const e=Math.min(D,s),l=LV[LV.length-1];if(!l||l[0]!==q||l[1]-e>.04)LV.push([q,e])}};
+ V.lv=0;try{const g=ren.getContext(),x=g.getExtension('WEBGL_debug_renderer_info'),n=x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):'';V.soft=/swiftshader|llvmpipe|software|basic render/i.test(n);if(V.soft)V.lv=9/* no graphics card: start with the fewest pixels */}catch(e){}V.setLv=n=>{V.lv=Math.max(0,n);V.resize()};
+ /* the glow: same shape as before, worked out on a quarter of the width with half as wide a blur, and added in the film step rather than painted back over the big picture */
+ const makeBloom=()=>{const b=new T.UnrealBloomPass(new T.Vector2(64,64),.42,.65,.6);[3,5,7,9,11].forEach((c,i)=>{b.separableBlurMaterials[i].dispose();b.separableBlurMaterials[i]=b._getSeparableBlurMaterial(c)});
+  if(coarse){/* the glow is a fixed number of pixels wide, so on a small screen it spreads much further: narrower and weaker here */b.strength=.26;b.radius=.25}
+  b.highPassUniforms.smoothWidth.value=.6/* glow comes in gradually, no popping at a hard limit */;b.highPassUniforms.px={value:new T.Vector2()};
+  // four reads, each judged on its own, so a small bright thing does not flicker as it moves. On phones no single spark may flare the whole picture
+  const hp=b.materialHighPassFilter;hp.uniforms=b.highPassUniforms;hp.fragmentShader=`uniform sampler2D tDiffuse;uniform vec2 px;uniform float luminosityThreshold,smoothWidth;varying vec2 vUv;
+   vec3 g(vec2 o){vec3 c=clamp(texture2D(tDiffuse,vUv+o*px).rgb,0.,${coarse?'12.':'65504.'});return c*smoothstep(luminosityThreshold,luminosityThreshold+smoothWidth,luminance(c));}
+   void main(){gl_FragColor=vec4((g(vec2(-1.,-1.))+g(vec2(1.,-1.))+g(vec2(-1.,1.))+g(vec2(1.,1.)))*.25,1.);}`;hp.needsUpdate=true;
+  const q=b._fsQuad,pass=(r,m,to)=>{q.material=m;r.setRenderTarget(to);q.render(r)};
+  b.go=(r,src)=>{const H=b.renderTargetsHorizontal,W=b.renderTargetsVertical,X=T.UnrealBloomPass.BlurDirectionX,Y=T.UnrealBloomPass.BlurDirectionY;b.highPassUniforms.tDiffuse.value=src;b.highPassUniforms.luminosityThreshold.value=b.threshold;pass(r,hp,b.renderTargetBright);let i=b.renderTargetBright;
+   for(let k=0;k<b.nMips;k++){const m=b.separableBlurMaterials[k],u=m.uniforms;u.colorTexture.value=i.texture;u.direction.value=X;pass(r,m,H[k]);u.colorTexture.value=H[k].texture;u.direction.value=Y;pass(r,m,W[k]);i=W[k]}
+   const c=b.compositeMaterial;c.uniforms.bloomStrength.value=b.strength;c.uniforms.bloomRadius.value=b.radius;pass(r,c,H[0]);r.setRenderTarget(null);return H[0].texture};return b};
+ V.resize=()=>{const w=innerWidth,h=innerHeight;levels();V.lv=Math.min(V.lv,LV.length-1);const[q,dpr]=LV[V.lv];V.q=q;V.ps=V.lv;ren.setPixelRatio(dpr);ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=cam.aspect>1.95?64:72;cam.updateProjectionMatrix();
   const W=Math.round(w*dpr),Hh=Math.round(h*dpr);fs.material.uniforms.asp.value=w/h;
-  if(V.q>0){if(!rt){rt=new T.WebGLRenderTarget(W,Hh,{type:T.HalfFloatType,samples:4});bloom=new T.UnrealBloomPass(new T.Vector2(W/2,Hh/2),.42,.65,.6);if(coarse){/* the glow is a fixed number of pixels wide, so on a small screen it spreads much further: narrower and weaker here. No single spark may flare the whole picture */bloom.strength=.26;bloom.radius=.25;const hp=bloom.materialHighPassFilter;hp.fragmentShader=hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );','vec4 texel = min(texture2D( tDiffuse, vUv ),vec4(12.));');hp.needsUpdate=true}bloom.highPassUniforms.smoothWidth.value=.6/* glow comes in gradually, no popping at a hard limit */}const sm=coarse&&V.ps?2:4;if(rt.samples!==sm){rt.samples=sm;rt.dispose()}rt.setSize(W,Hh);if(coarse)bloom.setSize(Math.round(w*1.2),Math.round(h*1.2));else bloom.setSize(W,Hh)}
-  const wantM=V.q>1;if(wantM){if(!mir)mir=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter});mir.setSize(Math.max(2,W>>1),Math.max(2,Hh>>1));U.uRT.value=mir.texture}
-  const fm=byName.get('floor');if(fm&&!!fm.defines.NR_REFL!==wantM){if(wantM)fm.defines.NR_REFL='';else delete fm.defines.NR_REFL;fm.needsUpdate=true}U.uRK.value=wantM?1:0;
-  for(const m of shellM)if(!!m.defines.NR_LOW!==(V.q<1)){if(V.q<1)m.defines.NR_LOW='';else delete m.defines.NR_LOW;m.needsUpdate=true}
-  dust.material.uniforms.px.value=dpr*2;bm.uniforms.k.value=V.q?1:2.2;dust.material.uniforms.k.value=V.q?.12:.34;
-  const k=[512,1024,2048][V.q];torch.castShadow=V.q>0;if(torch.shadow.mapSize.x!==k){torch.shadow.mapSize.set(k,k);if(torch.shadow.map){torch.shadow.map.dispose();torch.shadow.map=null}}
-  document.body.classList.toggle('film',V.q>0)};
- V.setQ=q=>{if(coarse)return;V.q=Math.max(0,Math.min(2,q));V.resize()};
+  if(!rt){rt=V.rt=new T.WebGLRenderTarget(W,Hh,{type:T.HalfFloatType,samples:4,resolveDepthBuffer:false,storeMultisampledColorBuffer:false,storeMultisampledDepthBuffer:false});bloom=V.bloom=makeBloom()}
+  const sm=V.soft?0:dpr<(coarse?1.2:.9)?2:4;if(rt.samples!==sm){rt.samples=sm;rt.dispose()}rt.setSize(W,Hh);
+  /* the glow keeps its size whatever the picture size, so it looks the same at every step */
+  {const k=(coarse?1.2:LV[0][1])/2;bloom.setSize(Math.round(w*k),Math.round(h*k));bloom.highPassUniforms.px.value.set(.5/Math.round(w*k),.5/Math.round(h*k))}
+  const wantM=q>1;if(wantM){if(!mir)mir=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4,resolveDepthBuffer:false,storeMultisampledColorBuffer:false,storeMultisampledDepthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter});mir.setSize(Math.max(2,W>>2),Math.max(2,Hh>>2));U.uRT.value=mir.texture}
+  U.uRK.value=wantM?1:0;dust.material.uniforms.px.value=dpr*2;bm.uniforms.k.value=1;dust.material.uniforms.k.value=.12;
+  const k=wantM?2048:V.soft?512:1024;if(torch.shadow.mapSize.x!==k){torch.shadow.mapSize.set(k,k);if(torch.shadow.map){torch.shadow.map.dispose();torch.shadow.map=null}}
+  document.body.classList.add('film')};
+ {const fm=byName.get('floor');if(fm&&!coarse)fm.defines.NR_REFL=''}/* always built in on computers, so switching the reflection off needs no rebuild (which froze the game for a moment) */
+ V.setQ=q=>{const i=LV.findIndex(l=>l[0]===q);if(i>=0)V.setLv(i)};
  const bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);V.noMirror=[];
- V.render=()=>{V.cull();
-  if(V.q>1&&mir&&floor){vc.projectionMatrix.copy(cam.projectionMatrix);vc.projectionMatrixInverse.copy(cam.projectionMatrixInverse);vc.position.set(cam.position.x,-cam.position.y,cam.position.z);vc.rotation.set(-cam.rotation.x,cam.rotation.y,-cam.rotation.z);vc.updateMatrixWorld();U.uRM.value.copy(bias).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);
-   const vis=V.noMirror.map(o=>o.visible);V.noMirror.forEach(o=>o.visible=false);floor.visible=false;cam.children.forEach(o=>o.userData.v=o.visible);cam.children.forEach(o=>o.visible=false);
+ V.render=()=>{V.cull();const g=V.her,gv=g&&g.o.visible;if(gv&&!V.sees(g.x(),g.z()))g.o.visible=false;
+  ren.shadowMap.autoUpdate=torch.intensity>0;/* torch off: nothing to cast */
+  if(V.q>1&&mir&&floors.length){vc.projectionMatrix.copy(cam.projectionMatrix);vc.projectionMatrixInverse.copy(cam.projectionMatrixInverse);vc.position.set(cam.position.x,-cam.position.y,cam.position.z);vc.rotation.set(-cam.rotation.x,cam.rotation.y,-cam.rotation.z);vc.updateMatrixWorld();U.uRM.value.copy(bias).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);
+   const vis=V.noMirror.map(o=>o.visible);V.noMirror.forEach(o=>o.visible=false);for(const f of floors)f.visible=false;cam.children.forEach(o=>o.userData.v=o.visible);cam.children.forEach(o=>o.visible=false);
    ren.setRenderTarget(mir);ren.render(scene,vc);ren.setRenderTarget(null);
-   V.noMirror.forEach((o,i)=>o.visible=vis[i]);floor.visible=true;cam.children.forEach(o=>o.visible=o.userData.v);ren.shadowMap.autoUpdate=false}
-  if(V.q>0){ren.setRenderTarget(rt);ren.clear();ren.render(scene,cam);bloom.render(ren,null,rt,0,false);ren.setRenderTarget(null);fs.material.uniforms.tD.value=rt.texture;ren.render(fsS,oc)}else ren.render(scene,cam);
-  ren.shadowMap.autoUpdate=true};
- /* steady frame rate: drop a level if frames stay slow, try no more than twice */
- let ft_=0,fc=0,drops=0,warm=0,fade=0;V.auto=(dt)=>{if(document.hidden||V.lockQ)return;if(fade>0){/* the floor reflection fades out before it is switched off */fade=Math.max(0,fade-Math.min(dt,.05)/2);U.uRK.value=fade;if(!fade){warm=1.5;V.setQ(1)}return}if((warm+=dt)<4)return;ft_+=dt;if(++fc<90)return;const a=ft_/fc;ft_=fc=0;if(coarse){/* 30 a second is normal for a phone saving its battery */if(a>1/27&&V.ps<PS.length-1){V.ps++;warm=1.5;V.resize()}return}if(a>1/34&&V.q>0&&drops<2){drops++;if(V.q>1)fade=1;else{warm=1.5;V.setQ(V.q-1)}}};
+   V.noMirror.forEach((o,i)=>o.visible=vis[i]);for(const f of floors)f.visible=true;cam.children.forEach(o=>o.visible=o.userData.v);ren.shadowMap.autoUpdate=false}
+  ren.setRenderTarget(rt);ren.clear();ren.render(scene,cam);const u=fs.material.uniforms;u.tB.value=bloom.go(ren,rt.texture);u.tD.value=rt.texture;ren.setRenderTarget(null);ren.render(fsS,oc);
+  ren.shadowMap.autoUpdate=true;if(gv)g.o.visible=true};
+ /* steady frame rate. Watches the time between pictures and steps the size down until it runs smoothly. If three steps change nothing, the pixels were not
+    the problem (a phone saving battery holds 30 a second on purpose): the sharpness comes back. After a long smooth spell it tries one step up; if that turns out too much, it goes back and stays there */
+ let sm_=[],sum=0,wait=1.2,fade=0,base=0,idle=0,from=-1,calm=0,tried=false,stop=false,up=0,grow=0;
+ const change=n=>{wait=.5;sm_=[];sum=0;calm=0;V.setLv(n)};
+ V.auto=dt=>{if(document.hidden||V.lockQ||dt>.5){wait=Math.max(wait,.6);sm_=[];sum=0;return}
+  if(fade>0){/* the floor reflection fades out before it is switched off */fade=Math.max(0,fade-Math.min(dt,.05)*1.4);U.uRK.value=fade;if(!fade)change(V.fadeTo);return}
+  if(grow>0){grow=Math.max(0,grow-dt/1.5);U.uRK.value=1-grow}if(up>0)up-=dt;
+  if((wait-=dt)>0)return;sm_.push(dt);sum+=dt;if(sum<.8||sm_.length<12)return;
+  sm_.sort((a,b)=>a-b);const n=Math.ceil(sm_.length*.85);let a=0;for(let i=0;i<n;i++)a+=sm_[i];a/=n;/* the odd hiccup does not count */sm_=[];sum=0;V.ms=a*1e3;
+  if(base){/* did the last step help? */if(a>base*.92){if(++idle>=3&&a<1/26){stop=true;base=0;change(from);return}}else{idle=0;from=-1}base=0}
+  if(a>1/50&&!stop&&V.lv<LV.length-1){calm=0;if(from<0)from=V.lv;base=a;if(up>0)tried=true;grow=0;const to=Math.min(LV.length-1,V.lv+(a>1/22?2:1));if(V.q>1&&LV[to][0]<2){fade=Math.max(.01,U.uRK.value);V.fadeTo=to}else change(to);return}
+  if(a<1/55&&V.lv>0&&!stop&&!tried&&!V.soft){if((calm+=.8)>24){const q=V.q;up=15;change(V.lv-1);if(V.q>q){grow=1;U.uRK.value=0}}}else if(a>=1/55)calm=0};
  V.tick=(t)=>{U.uTime.value=t%1000;lamps(t)};
  /* reflections on metal and tiles: a small cube picture of the lit corridor */
- V.finish=(at=[21,1.6,17])=>{lamps(0);V.resize();const ct=new T.WebGLCubeRenderTarget(128,{type:T.HalfFloatType}),cc=new T.CubeCamera(.1,40,ct);cc.position.set(...at);const tm=ren.toneMapping;ren.toneMapping=T.NoToneMapping;const o=[...zones.values()].flatMap(z=>z.objs);o.forEach(m=>m.visible=true);cc.update(ren,scene);ren.toneMapping=tm;const pm=new T.PMREMGenerator(ren);scene.environment=pm.fromCubemap(ct.texture).texture;scene.environmentIntensity=1.5;pm.dispose();ct.dispose();for(const z of zones.values())z.on=true;lx=1e9};
+ let blank=null;V.finish=(at=[21,1.6,17])=>{lamps(0);V.resize();const ct=new T.WebGLCubeRenderTarget(128,{type:T.HalfFloatType}),cc=new T.CubeCamera(.1,40,ct);cc.position.set(...at);const tm=ren.toneMapping;ren.toneMapping=T.NoToneMapping;const o=[...zones.values()].flatMap(z=>z.objs);o.forEach(m=>m.visible=true);if(blank)scene.environment=blank.texture;/* an empty reflection map, so the snapshot is taken with the game's own shaders and needs no set of its own */cc.update(ren,scene);ren.toneMapping=tm;const pm=new T.PMREMGenerator(ren);scene.environment=pm.fromCubemap(ct.texture).texture;scene.environmentIntensity=1.5;pm.dispose();ct.dispose();blank&&blank.dispose();blank=null;for(const z of zones.values())z.on=true;lx=1e9};
  /* before the first picture: every shader is built in the background, for the target it will really be drawn to, and the textures go to
-    the graphics card a few at a time, so the page stays smooth while it waits. warm(1), before finish(), starts both sets side by side: the one
-    for its cube picture, and the game's own with an empty reflection map of the same size standing in. warm() then checks nothing was missed */
- V.warm=async first=>{const breathe=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>{c.port1.close();r()};c.port2.postMessage(0)}),tm=ren.toneMapping;let ct=null,env=null,p,kids=scene.children;
+    the graphics card a few at a time, so the page stays smooth while it waits. warm(1), before finish(), builds
+    them with an empty reflection map of the same size standing in; finish() uses the same ones. warm() then checks nothing was missed */
+ V.warm=async first=>{const breathe=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>{c.port1.close();r()};c.port2.postMessage(0)});let p;
   const build=(to,sc,c)=>{try{ren.setRenderTarget(to);return ren.compileAsync(sc,c)}catch(e){console.warn(e)}finally{ren.setRenderTarget(null)}};
-  if(first){lamps(0);V.resize();ct=new T.WebGLCubeRenderTarget(128,{type:T.HalfFloatType});ren.toneMapping=T.NoToneMapping;scene.children=kids.filter(o=>o.visible);
-   p=[build(ct,scene,cam)];ren.toneMapping=tm;scene.children=kids;await breathe();
-   const pm=new T.PMREMGenerator(ren);env=pm.fromCubemap(ct.texture);pm.dispose();scene.environment=env.texture;p.push(build(V.q>0?rt:null,scene,cam));scene.environment=null}
-  else{p=[build(V.q>0?rt:null,scene,cam)];if(V.q>0)p.push(build(null,fsS,oc))}
+  if(first){lamps(0);V.resize();const ct=new T.WebGLCubeRenderTarget(128,{type:T.HalfFloatType}),pm=new T.PMREMGenerator(ren);blank=pm.fromCubemap(ct.texture);pm.dispose();ct.dispose();await breathe();scene.environment=blank.texture;p=[build(rt,scene,cam)];scene.environment=null}
+  else{p=[build(rt,scene,cam)];p.push(build(null,fsS,oc))}
   const seen=new Set();let t0=performance.now();
   const up=t=>{if(t&&t.isTexture&&!t.isRenderTargetTexture&&t.image&&t.version>0)seen.add(t)};
   if(first){scene.traverse(o=>{for(const m of[].concat(o.material||[]))for(const k in m)up(m[k])});[la,lb,lc,torch.map].forEach(up);for(const t of seen){ren.initTexture(t);if(performance.now()-t0>45){await breathe();t0=performance.now()}}}
-  await Promise.all(p);ct&&ct.dispose();env&&env.dispose()};
+  await Promise.all(p)};
  return V}

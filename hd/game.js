@@ -5,6 +5,8 @@ import {makeSound} from './sound.js';
 import {makeReveal} from './reveal.js';
 window.NR_RUN=function(){
 const $=id=>document.getElementById(id);
+/* touch the page only when something really changed: the same value written 60 times a second still costs time */
+const put=(e,k,v)=>{v=String(v);if(k==='text'){if(e.textContent!==v)e.textContent=v}else if(e.style[k]!==v)e.style[k]=v};
 const coarse=matchMedia('(pointer:coarse)').matches;
 if(coarse)document.body.classList.add('coarse');
 
@@ -78,8 +80,8 @@ function cardModel(){const g=new T.Group();
  const strap=new T.Mesh(new T.TorusGeometry(.14,.011,4,36),lit({color:0x7a1414,roughness:.9}));strap.rotation.x=Math.PI/2;strap.scale.set(1,.6,1);strap.position.set(-.27,.006,.01);g.add(strap);
  return g}
 async function build(progress){
- V=await makeWorld({cv,coarse,S,C,R,ch,roomName,cellOf,progress});scene=V.scene;camera=V.camera;try{if(coarse)V.ps=Math.min(2,+sessionStorage.getItem('nr-lost')||0)}catch(e){}progress(.4);
- agnes=await loadAgnes({T,gl:V.gl,tex:V.tex,patch:m=>V.patch(m),coarse});scene.add(agnes.group);agnes.group.traverse(o=>{if(o.material?.defines){o.material.defines.NR_HER='';o.material.needsUpdate=true}});
+ V=await makeWorld({cv,coarse,S,C,R,ch,roomName,cellOf,progress});scene=V.scene;camera=V.camera;try{if(coarse)V.lv=Math.max(V.lv,Math.min(3,+sessionStorage.getItem('nr-lost')||0))}catch(e){}progress(.4);
+ agnes=await loadAgnes({T,gl:V.gl,tex:V.tex,patch:m=>V.patch(m),coarse});scene.add(agnes.group);V.her={o:agnes.group,x:()=>agnes.group.position.x,z:()=>agnes.group.position.z};agnes.group.traverse(o=>{if(o.material?.defines){o.material.defines.NR_HER='';o.material.needsUpdate=true}});
  // the landing page shows her as she was; now and then the picture breaks and the real face looks out
  reveal=makeReveal({T,V,agnes,S:S_});try{await reveal.ready}catch(e){console.warn(e)}
  const up=new T.Vector3(0,1,0),L=V.L;
@@ -532,7 +534,7 @@ function collide(x,z,r=0.32,props=true){const c0=cellOf(x-r),c1=cellOf(x+r),r0=c
  if(props)for(const d of deco){if(!d.r)continue;const b=decoBox(d);if(b){if(hitBox(x,z,rp,b)&&!hitBox(P.x,P.z,rp,b))return true;continue}
   const rr=d.r+r;if((d.x-x)**2+(d.z-z)**2<rr*rr&&(d.x-P.x)**2+(d.z-P.z)**2>=rr*rr)return true}return false}
 let last=0;const eye=new T.Vector3(),hv=new T.Vector3(),bobV=new T.Vector3();let runK=0;
-function frame(){requestAnimationFrame(frame);if(!built)return;const t=performance.now()/1000,raw=t-last,dt=Math.min(.05,raw);last=t;
+function frame(){requestAnimationFrame(frame);if(!built)return;const t=performance.now()/1000,raw=t-last;if(coarse&&raw<.0095)return;/* a 120 Hz phone runs at a steady 60: twice the pictures only makes it hot, and a hot phone slows down */if(mode==='paused'&&raw<.09)return;/* nothing moves behind the pause screen */const dt=Math.min(.05,raw);last=t;
  if(mode==='play'){
   st.t+=dt;
   // move
@@ -551,13 +553,13 @@ function frame(){requestAnimationFrame(frame);if(!built)return;const t=performan
   drawers.forEach(d=>{if(d.left>0&&(d.left-=dt)<=0)d.want=0;if(!d.node||d.o===d.want)return;const sp=d.want?2.4:3.2;d.o=d.want?Math.min(1,d.o+dt*sp):Math.max(0,d.o-dt*sp);const e=d.o*d.o*(3-2*d.o);d.node.position.z=d.base+e*d.dist;if(d.door)d.door.rotation.y=e*(d.swing||1.5)});
   {const tt=performance.now()/1000;drawers.forEach((d,i)=>{const sp=d.nudge;if(!sp)return;const q=Math.hypot(d.fx-P.x,d.fz-P.z);const on=mode==='play'&&!P.hidden&&!st.searched.includes(i)&&q<5.5&&!(prompt&&prompt.drawer===i);
    const a=on?Math.min(1,(5.5-q)/1.5)*.9:0;sp.material.opacity+=(a-sp.material.opacity)*0.25;sp.visible=sp.material.opacity>0.02})}
-const pe=$('prompt');if(prompt){pe.textContent=(coarse?'':'E · ')+prompt.label;pe.classList.add('on')}else pe.classList.remove('on');
+const pe=$('prompt');if(prompt){put(pe,'text',(coarse?'':'E · ')+prompt.label);pe.classList.add('on')}else pe.classList.remove('on');
   // hud
-  $('stam').firstElementChild.style.width=(P.stam*100)+'%';$('stam').classList.toggle('low',P.stam<0.25);
-  $('eye').style.opacity=M.sus>0.02||M.state==='chase'?1:0;$('eye').firstElementChild.style.width=Math.min(100,M.sus*100)+'%';
+  put($('stam').firstElementChild,'width',+(P.stam*100).toFixed(1)+'%');$('stam').classList.toggle('low',P.stam<0.25);
+  put($('eye'),'opacity',M.sus>0.02||M.state==='chase'?1:0);put($('eye').firstElementChild,'width',+Math.min(100,M.sus*100).toFixed(1)+'%');
   updRoute();
-  {const r=saltReady();$('saltHint').classList.toggle('on',r);if(r)$('saltHint').textContent=coarse?'Tap Salts now':'F · Crack the salts under her nose';const b=$('tSalt');b&&b.classList.toggle('ready',r)}
-  const mins=12+Math.floor(st.t/20);$('time').textContent=`0${3+Math.floor(mins/60)}:${String(mins%60).padStart(2,'0')}`;
+  {const r=saltReady();$('saltHint').classList.toggle('on',r);if(r)put($('saltHint'),'text',coarse?'Tap Salts now':'F · Crack the salts under her nose');const b=$('tSalt');b&&b.classList.toggle('ready',r)}
+  const mins=12+Math.floor(st.t/20);put($('time'),'text',`0${3+Math.floor(mins/60)}:${String(mins%60).padStart(2,'0')}`);
   if(st.t%2<dt)saveSnap();
  }
  if(mode==='scare'){scareT+=dt;$('scare').style.opacity=Math.min(1,scareT*2)*.3;animMatron(dt,0)}
@@ -589,12 +591,12 @@ const pe=$('prompt');if(prompt){pe.textContent=(coarse?'':'E · ')+prompt.label;
  if(st&&st.open&&st.open<1&&mode==='play'){st.open=Math.min(1,st.open+dt/7);setShutter(st.open);if(st.open>=1){sfx.shutterEnd();say('It is open. Run!',2.5);routeKey='';updHud()}}
  if(st&&st.open>=1&&mode==='play'&&P.x>W(32)-0.45&&cellOf(P.z)===17)win();
  hides.forEach(h=>{if(h.door){h.open+=(h.want-h.open)*Math.min(1,dt*7);h.door.rotation.y=-h.open*1.75}});
- fxA=Math.max(0,fxA-dt*2.5);$('fx').style.opacity=fxA;$('slats').style.visibility=mode==='play'?'':'hidden';$('hideHint').style.visibility=mode==='play'?'':'hidden';
+ fxA=Math.max(0,fxA-dt*2.5);put($('fx'),'opacity',+fxA.toFixed(3));put($('slats'),'visibility',mode==='play'?'':'hidden');put($('hideHint'),'visibility',mode==='play'?'':'hidden');
  if(mode==='play'){const d=Math.hypot(M.x-P.x,M.z-P.z),v=Math.max(0,1-d/18);G.hbT=(G.hbT||0)-dt;
   if(v>0&&G.hbT<=0){G.hbT=1.15-v*0.8;sfx.heart(0.35+v*0.9);if(v>0.45&&coarse&&navigator.vibrate)try{navigator.vibrate([25,110,18])}catch(_){}}
 }
  // the dark red edge grows as she comes near and stays steady; it does not beat with the heart
- beatA+=((mode==='play'?.5*Math.max(0,1-Math.hypot(M.x-P.x,M.z-P.z)/18):0)-beatA)*Math.min(1,dt*2);$('beat').style.opacity=beatA.toFixed(3);
+ beatA+=((mode==='play'?.5*Math.max(0,1-Math.hypot(M.x-P.x,M.z-P.z)/18):0)-beatA)*Math.min(1,dt*2);put($('beat'),'opacity',+beatA.toFixed(2));
  if(toastT>0){toastT-=dt;if(toastT<=0){$('toast').style.opacity=0;$('toast').classList.remove('on')}}
  if(subT>0){subT-=dt;if(subT<=0)$('sub').style.opacity=0}
  const inMenu=mode==='menu';V.dust.material.uniforms.on.value*=inMenu?0:1;
@@ -613,7 +615,7 @@ const pe=$('prompt');if(prompt){pe.textContent=(coarse?'':'E · ')+prompt.label;
    // her cackle drifts through the wards: closer means more often
    if(mode==='play'){lt-=dt;if(lt<=0&&M.state!=='caught'&&M.state!=='stun'&&!(M.grace>14)){if(d<30&&!busy()&&!muted)cackle(M.state==='chase'?1.4:1.1);lt=M.state==='chase'?rnd(5,8):6+d*.35+rnd(0,6)}}}}
  V.hurt.value+=((mode==='scare'?.12:0)-V.hurt.value)*Math.min(1,dt*4);
- V.tick(t);V.render();if(mode==='play')V.auto(raw);
+ V.tick(t);V.render();if(mode==='play'||inMenu)V.auto(raw);
 }
 
 /* ---------- save across reloads ---------- */
