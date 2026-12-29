@@ -4,7 +4,7 @@ const BASE=new URL('../assets/hd/audio/',import.meta.url),PAD=.15;// loops carry
 const CHASE=13.714285714285714;
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,num=(v,d)=>Number.isFinite(v)?v:d;
 export function makeSound(opt={}){
- const A={ctx:null,buf:{},loop:{},len:{},off:{},words:{},cur:null,curEnd:0,muted:false,ready:false,missing:[]},L={x:0,y:1.6,z:0,fx:0,fz:-1},her={x:0,z:0,wall:false,state:'patrol'},last={},bags={};
+ const A={ctx:null,buf:{},loop:{},len:{},off:{},words:{},cur:null,curEnd:0,muted:false,ready:false,missing:[]},L={x:0,y:1.6,z:0,fx:0,fz:-1},her={x:0,z:0,wall:false,state:'patrol',D:99},last={},bags={};
  let c,hidden=false,pend=null,slamAt=-9,shotT=rnd(14,30),boxT=90,humT=rnd(20,45),wetT=2,earT=rnd(25,50),menuT=1.5,tubeT=-99,hb={v:0,t:-9,gap:1,n:0},foot=0,quiet=0,mode='menu',room='';
  const now=()=>c.currentTime,G=(v,to)=>{const g=c.createGain();g.gain.value=v;if(to)g.connect(to);return g},ease=(p,v,t=.3)=>{if(p._v===v&&p._t===t)return;p._v=v;p._t=t;p.setTargetAtTime(v,now(),t)};
  const setPos=(p,x,y,z)=>{if(p.positionX){const t=now();p.positionX.setValueAtTime(x,t);p.positionY.setValueAtTime(y,t);p.positionZ.setValueAtTime(z,t)}else p.setPosition(x,y,z)};
@@ -18,8 +18,9 @@ export function makeSound(opt={}){
   set(lim,{threshold:-6,ratio:20,knee:3,attack:.001,release:.09});set(gl,{threshold:-12,ratio:2,knee:12,attack:.006,release:.22});lim.connect(half);gl.connect(lim);A.end=G(1,gl);A.gl=gl;A.mix=G(.95,A.end);A.top=G(.9,gl);
   A.duck=G(1,A.mix);A.music=G(1,A.duck);A.fx=G(1,A.mix);A.voice=G(.95,A.mix);
   A.rv=G(1);A.ward=G(0,A.fx);A.corr=G(0,A.fx);
+  // the two panners only say where from; how loud is set in listener() by how far the sound really has to travel
   // her: steps and creaks from the floor, voice and breath from her mouth, all behind one "wall" filter
-  A.stepF=lowpass(12000,A.stepG=G(1,A.fx));A.stepF.connect(A.rvS=G(.32,A.rv));A.pan=panner(1.5,1.35,A.stepF);A.voiceF=lowpass(16000,A.voice);A.voiceF.connect(A.rvV=G(.17,A.rv));A.vpan=panner(2,1.35,A.voiceF);
+  A.stepF=lowpass(12000,A.stepG=G(1,A.fx));A.stepG.connect(A.rvS=G(.32,A.rv));A.pan=panner(1.5,0,A.stepF);A.voiceF=lowpass(16000,A.voiceG=G(1,A.voice));A.voiceG.connect(A.rvV=G(.17,A.rv));A.vpan=panner(2,0,A.voiceF);
   const vc=c.createDynamicsCompressor();set(vc,{threshold:-22,ratio:3,knee:8,attack:.004,release:.18});vc.connect(A.vpan);A.mouth=vc;
   A.g={breath:G(0,A.fx),chase:G(0,A.music)};A.hF=lowpass(420,A.fx)}
  // loading
@@ -90,7 +91,7 @@ export function makeSound(opt={}){
   win(){quiet=now()+7;play('win',{g:.75,rv:0})},
   hide(kind){if(kind==='bed'){play(any('bed',2),{g:.6})}else{play(any('locker_open',2),{g:.42});play(any('locker_close',2),{g:.5,at:.62});play(any('cloth',5),{g:.35,at:.35})}},
   unhide(kind){if(kind==='bed')play(any('bed',2),{g:.5,rate:1.08});else{play(any('locker_open',2),{g:.5,rate:1.04});play(any('locker_close',2),{g:.28,rate:.94,at:.85});play(any('cloth',5),{g:.3,at:.3})}},
-  creak(pos){play(any('creak',2),{g:1,rate:rnd(.93,1.06),pos:at(pos),y:1.3,rv:.3})},slam(pos){play(any('slam',2),{g:1.15,rate:rnd(.95,1.05),pos:at(pos),y:1.1,rv:.3,ref:2})},
+  creak(){play(any('creak',2),{g:1,rate:rnd(.93,1.06),to:A.pan,rv:0})},slam(){play(any('slam',2),{g:1.3,rate:rnd(.95,1.05),to:A.pan,rv:0})},
   snap(){play('snap',{g:.95,rate:rnd(.97,1.03),rv:.2});play('stun',{g:.55,at:.16})},
   rummage(pos){const o={pos,y:.9,ref:2};play('drawer_open',{g:.55,...o});play(any('rummage',4),{g:.42,at:.45,rate:rnd(.94,1.06),...o});play(any('rummage',4),{g:.2,at:1.4,rate:rnd(.86,.95),...o});play('drawer_close',{g:.5,at:2.38,...o})},
   empty(){play(any('drawer_bare',2),{g:.36})},found(){play('found',{g:.42,rv:.08})},
@@ -130,10 +131,15 @@ export function makeSound(opt={}){
  // she keeps still for s seconds: no humming, breathing or whispering of her own accord
  function still(s){humT=Math.max(humT,s);wetT=Math.max(wetT,s);earT=Math.max(earT,s)}
  function hush(t=.06){sayN++;if(c&&A.cur&&busy()){A.curG.gain.setTargetAtTime(0,now(),t/3);cut(A.cur,t);cut(A.cur2,t);duck(1,.01,.2)}A.cur=null;A.curEnd=0}
+ // metres the sound travels > loudness. Heels: sharp beside you, plain in the same room, soft but clear through the wall of the next room, faint two rooms off, then gone. Her voice carries further
+ const HEEL=[[1.5,1],[3,.46],[5,.23],[8,.11],[11,.07],[15,.043],[20,.022],[26,.009],[34,.002],[40,0]],VOICE=[[2,1],[4,.62],[7,.36],[11,.19],[16,.09],[22,.035],[28,0]];
+ const curve=(t,d)=>{if(d<=t[0][0])return t[0][1];for(let i=1;i<t.length;i++)if(d<=t[i][0]){const[a,u]=t[i-1],[b,v]=t[i];return u+(v-u)*(d-a)/(b-a)}return 0};
  function listener(p,h){if(!c||!p)return;Object.assign(L,{x:num(p.x,L.x),y:num(p.y,1.6),z:num(p.z,L.z)});const l=c.listener,fx=num(p.fx,0),fy=clamp(num(p.fy,0),-.98,.98),fz=num(p.fz,-1);
   if(l.positionX){const t=now();for(const[k,v]of[['positionX',L.x],['positionY',L.y],['positionZ',L.z],['forwardX',fx],['forwardY',fy],['forwardZ',fz],['upX',0],['upY',1],['upZ',0]])l[k].setValueAtTime(v,t)}else{l.setPosition(L.x,L.y,L.z);l.setOrientation(fx,fy,fz,0,1,0)}
-  if(h){her.x=num(h.x,her.x);her.z=num(h.z,her.z);her.state=h.state||her.state;her.wall=!!h.wall;setPos(A.pan,her.x,.1,her.z);setPos(A.vpan,her.x,1.7,her.z);
-   ease(A.stepF.frequency,her.wall?950:12000,.12);ease(A.voiceF.frequency,her.wall?1100:16000,.12);ease(A.voice.gain,her.wall?.55:.95,.12);ease(A.rvS.gain,her.wall?.38:.32,.2);ease(A.rvV.gain,her.wall?.2:.17,.2);ease(A.stepG.gain,her.wall?.6:1,.12)}}
+  if(h){her.x=num(h.x,her.x);her.z=num(h.z,her.z);her.state=h.state||her.state;her.wall=!!h.wall;const D=her.D=num(h.D,Math.hypot(her.x-L.x,her.z-L.z)),run=her.state==='chase'?.8:1,px=num(h.px,her.x),pz=num(h.pz,her.z),far=clamp((D-3)/12),w=her.wall;setPos(A.pan,px,.1,pz);setPos(A.vpan,px,1.7,pz);
+   // walls dull it, distance takes the edge off, and the further she is the more of what you hear is echo
+   const q=v=>+v.toPrecision(2);ease(A.stepF.frequency,q(w?1700-900*far:12000-8500*far),.15);ease(A.voiceF.frequency,q(w?1300-600*far:16000-10000*far),.15);
+   ease(A.voiceG.gain,q(Math.max(h.call?.16:0,curve(VOICE,D)*(w?.75:1))),.12);ease(A.stepG.gain,q(curve(HEEL,D*run)),.12);ease(A.rvS.gain,q(.16+.6*far),.2);ease(A.rvV.gain,q(.12+.4*far),.2)}}
  // far-off life of the building: placed around you, never while she is chasing
  const SHOTS=[['pipe',3,.5,3],['drip',3,.4,6],['fardoor',2,.8,2],['groan',2,.5,2],['trolley',1,.35,1]];
  function shot(){if(boxT<=0&&Math.random()<.35){boxT=rnd(150,260);const a=rnd(0,6.28);play('musicbox',{g:.42,pos:{x:L.x+Math.cos(a)*9,z:L.z+Math.sin(a)*9},ref:5,roll:.8,rv:.3});return'musicbox'}
@@ -154,6 +160,6 @@ export function makeSound(opt={}){
   boxT-=dt;shotT-=dt;humT-=dt;wetT-=dt;earT-=dt;const calm=st==='patrol'||st==='search'||st==='investigate';
   if(shotT<=0){shotT=rnd(18,55);if(!busy())shot()}
   if(humT<=0&&!busy()){humT=rnd(45,100);if(st==='patrol'&&dist<22)her1(any('hum',4),1.1);else humT=8}
-  if(earT<=0&&!busy()){if(calm&&dist<8&&(hid||Math.random()<.4)){earT=rnd(40,90);const p=Math.random()<.5?-.9:.9;play(Math.random()<.3?any('eard',4):any('ear',9),{g:.42,rate:rnd(.94,1.03),pan:p,rv:0,to:A.voice})}else earT=5}
+  if(earT<=0&&!busy()){if(calm&&dist<6&&(hid||Math.random()<.4)){earT=rnd(40,90);const p=Math.random()<.5?-.9:.9;play(Math.random()<.3?any('eard',4):any('ear',9),{g:.42,rate:rnd(.94,1.03),pan:p,rv:0,to:A.voice})}else earT=5}
   if(wetT<=0&&dist<7&&!busy()){wetT=rnd(5,11);her1(any('wet',6),1)}}
  return{A,ti,init,glitch,still,setMuted,listener,sfx,mouth,cackle,busy,hush,update,shot,play}}

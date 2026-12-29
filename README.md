@@ -27,6 +27,7 @@ A separate one-ward prototype at https://sparshroywork.github.io/night-rounds/ne
 ## Credits
 - Calm Sister Agnes (landing page): body, skin, eyes, brows and lashes made with [MakeHuman / MPFB](https://static.makehumancommunity.org/) and its CC0 asset packs, shaped into our own character. Her uniform and cap are made for this game.
 - Calm Sister Agnes's hair: adapted from ["50s updo" by Elvaerwyn](http://www.makehumancommunity.org/node/2001), licensed CC BY. Changes: reshaped and lowered to sit under the cap, side wisps removed, smoothed, recoloured, simplified, textures reduced, fine hairline strands added.
+- Your own hands and arms: built on the body and skin of [MakeHuman / MPFB](https://static.makehumancommunity.org/) (CC0), with the wrinkles, tendons, veins, nails and every movement made for this game.
 - v2.0: rooms, light, Sister Agnes's face, hair and uniform made for this game in Blender. Furniture and surface textures build on the CC0 sources below, and sound on the recordings below.
 - 2.0 test build: textures and models from [Poly Haven](https://polyhaven.com) (CC0). The nurse is CDmir's "Old lady" with new textures, cap and animation.
 - Matron model: ["Old lady" by CDmir](https://opengameart.org/content/old-lady), CC0, recoloured as a nurse's uniform.

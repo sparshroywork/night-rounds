@@ -4,6 +4,7 @@ import{spawn}from'child_process';import{mkdtempSync,readFileSync,writeFileSync,r
 const[mode='soft',size='desk',page='upgrade.html',script,shot]=process.argv.slice(2),dir=mkdtempSync(join(tmpdir(),'nrweak-')),port=9300+Math.floor(Math.random()*600);
 const ph=size==='phone',W=ph?760:1280,H=ph?360:720;
 const ch=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--remote-debugging-port='+port,'--user-data-dir='+dir,'--no-first-run','--mute-audio','--disable-extensions','--autoplay-policy=no-user-gesture-required',`--window-size=${W},${H}`,...(mode==='soft'?['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']:['--use-angle=metal']),'about:blank'],{stdio:'ignore'});
+process.on('exit',()=>ch.kill('SIGKILL'));
 const end=c=>{ch.kill();setTimeout(()=>{try{rmSync(dir,{recursive:true,force:true})}catch(e){}process.exit(c)},700)};
 setTimeout(()=>{console.log('TIMEOUT');end(1)},+(process.env.LIMIT||110)*1000);
 const w=t=>new Promise(r=>setTimeout(r,t));let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch(`http://127.0.0.1:${port}/json`)).json();if(tabs.find(t=>t.type==='page'))break}catch(e){}await w(200)}

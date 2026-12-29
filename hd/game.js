@@ -3,6 +3,7 @@ import {T,makeWorld,canvasTex,rnd} from './world.js';
 import {loadAgnes} from './agnes.js';
 import {makeSound} from './sound.js';
 import {makeReveal} from './reveal.js';
+import {makeHands} from './hands.js';
 window.NR_RUN=function(){
 const $=id=>document.getElementById(id);
 /* touch the page only when something really changed: the same value written 60 times a second still costs time */
@@ -43,12 +44,13 @@ const grid=MAP.map(s=>s.split(''));
 const W=c=>c*S+S/2;
 const cellOf=v=>Math.floor(v/S);
 const ch=(c,r)=>(r<0||r>=R||c<0||c>=C)?'#':grid[r][c];
-const G={power:false};
-const solid=(c,r)=>{const k=ch(c,r);if(k==='X')return !G.open;return '#LBnGXD'.includes(k)||(k==='O'&&!G.power)};
-const blocksSight=(c,r)=>{const k=ch(c,r);return '#LGXnD'.includes(k)||(k==='O'&&!G.power)};
+const G={power:false,gate:false};
+const solid=(c,r)=>{const k=ch(c,r);if(k==='X')return !G.open;return '#LBnGXD'.includes(k)||(k==='O'&&!G.gate)};
+const blocksSight=(c,r)=>{const k=ch(c,r);return '#LGXnD'.includes(k)||(k==='O'&&!G.gate)};
 const ents={};
 grid.forEach((row,r)=>row.forEach((k,c)=>{if('PMc123k'.includes(k)){(ents[k]=ents[k]||[]).push([c,r]);grid[r][c]='.'}}));
 const floorCells=[];grid.forEach((row,r)=>row.forEach((k,c)=>{if(!solid(c,r)&&k!=='O')floorCells.push([c,r])}));
+const PANEL={x:W(25)+1.22,y:1.3,z:W(6)+1.02};// the gate's push button
 const N4=[[1,0],[-1,0],[0,1],[0,-1]];
 const roomName=(c,r)=>{
  if(r>=7&&r<=9)return 'Main corridor';if(r>=17)return 'Ambulance corridor';
@@ -56,7 +58,7 @@ const roomName=(c,r)=>{
  if(c<8)return 'Changing room';if(c<16)return 'Ward C';if(c<24)return 'Pharmacy';return 'Generator room'};
 
 /* ---------- picture and sound ---------- */
-let V,scene,camera,agnes,reveal,lockIn,held,heldK=1;const S_=makeSound({lean:coarse}),A=S_.A,sfx=S_.sfx;
+let V,scene,camera,agnes,reveal,lockIn,hands,tSalt,puff;const S_=makeSound({lean:coarse}),A=S_.A,sfx=S_.sfx;
 const cv=$('world');
 const meshes={genFuses:[]},items=[],deco=[],drawers=[],hides=[],chevs=[],cellBox=new Map();let routeKey='',route=[];
 const lit=o=>V.patch(new T.MeshStandardMaterial(o));
@@ -110,8 +112,13 @@ async function build(progress){
  V.parts.filter(o=>o.role==='deco'||o.role==='nightstand').forEach(o=>{const d={n:o.n,x:o.x,z:o.z,r:o.rad||0,box:null};const b=d.r&&V.box(o);if(b)d.box={x0:b.x0+.02,x1:b.x1-.02,z0:b.z0+.02,z1:b.z1-.02};deco.push(d);
   if(o.role==='nightstand'){const fx=Math.sin(o.ry),fz=Math.cos(o.ry),n=o.sub.drawer;drawers.push({x:o.x,z:o.z,fx:o.x+fx*.62,fz:o.z+fz*.62,reach:1.7,label:'Search the bedside drawer',o:0,want:0,node:n,base:n?.position.z,dist:.29})}});
  // office gate, exit shutter, reader
- {const g=V.find('gate')[0];meshes.gate={doors:[],open:0};if(g)for(const s of['left','right']){const n=g.sub[s+'_door'];n&&meshes.gate.doors.push({pv:n,sgn:s==='left'?1:-1})}
-  const lx=W(25)+1.22,lz=W(6)+1.02,lb=new T.Mesh(new T.BoxGeometry(.15,.24,.05),lit({color:0x20262a,roughness:.55}));lb.position.set(lx,1.3,lz);scene.add(lb);const led=new T.Mesh(new T.BoxGeometry(.075,.022,.012),new T.MeshBasicMaterial({color:0xff2020}));led.position.set(lx,1.37,lz+.029);scene.add(led);meshes.led=led;
+ {const g=V.find('gate')[0];meshes.gate={doors:[],open:0};if(g)for(const s of['left','right']){const n=g.sub[s+'_door'];n&&meshes.gate.doors.push({pv:n,sgn:s==='left'?1:-1})}if(g)try{latch(g)}catch(e){console.warn("latch",e)}
+  // the push button beside it: dead without power, green with it
+  const lx=PANEL.x,lz=PANEL.z,pg=new T.Group(),pm=(q,m,y,z)=>{const o=new T.Mesh(q,m);o.position.set(0,y,z);pg.add(o);return o};pg.position.set(lx,PANEL.y,lz);scene.add(pg);
+  pm(new T.BoxGeometry(.20,.32,.05),lit({color:0x5b625c,roughness:.5,metalness:.35}),.035,0);
+  pm(new T.PlaneGeometry(.165,.0825),lit({roughness:.7,map:canvasTex(256,128,(x,w,h)=>{x.fillStyle='#d8d0b8';x.fillRect(0,0,w,h);x.strokeStyle='#23211c';x.lineWidth=6;x.strokeRect(6,6,w-12,h-12);x.fillStyle='#23211c';x.textAlign='center';x.font='bold 54px Archivo,Arial,sans-serif';x.fillText('GATE',w/2,64);x.font='bold 24px Archivo,Arial,sans-serif';x.fillText('PUSH TO OPEN',w/2,100)})}),.132,.0262);
+  pm(new T.TorusGeometry(.049,.008,10,28),lit({color:0x9aa09c,roughness:.3,metalness:.7}),0,.027);
+  const cap=pm(new T.CylinderGeometry(.041,.044,.026,28),lit({color:0x33403a,roughness:.4,emissive:0x30ff60,emissiveIntensity:0}),0,.036);cap.rotation.x=Math.PI/2;meshes.push=cap;meshes.pushGlow=V.halo(lx,PANEL.y,lz+.07,.42,0x30ff60,.55);
   meshes.shutter=V.find('shutter')[0]?.node;const dawn=new T.Mesh(new T.PlaneGeometry(2.4,L.H),new T.MeshBasicMaterial({fog:false,map:canvasTex(64,128,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#7d8fa3');g.addColorStop(.55,'#c4c4bb');g.addColorStop(.63,'#3b3f3c');g.addColorStop(1,'#26292a');x.fillStyle=g;x.fillRect(0,0,w,h)})}));dawn.position.set(W(32)+1.02,L.H/2,W(17));dawn.rotation.y=-Math.PI/2;scene.add(dawn);V.dawn.position.set(W(32)+.3,1.6,W(17));
   const bx=lit({color:0x20262a,roughness:.5}),hs=new T.Mesh(new T.BoxGeometry(.05,.24,.16),bx);hs.position.set(W(32)-1.03,1.3,W(17)+1.18);scene.add(hs);const rd=new T.Mesh(new T.BoxGeometry(.02,.03,.09),new T.MeshBasicMaterial({color:0xff2020}));rd.position.set(W(32)-1.063,1.37,W(17)+1.18);scene.add(rd);meshes.reader=rd}
  // soft "E" nudges over things you can use
@@ -120,8 +127,10 @@ async function build(progress){
  drawers.forEach(d=>{const k=d.reach<2?.35:.4;d.nudge=nud(.3);d.nudge.position.set(d.x+(d.fx-d.x)*k,d.reach<2?.98:1.12,d.z+(d.fz-d.z)*k)});
  const add=(type,[c,r],mesh,label)=>{scene.add(mesh);mesh.traverse(o=>{if(o.isMesh)o.castShadow=true});const it={type,c,r,x:W(c),z:W(r),mesh,label,taken:false,base:0};it.halo=V.halo(0,0,0,.6,type==='key'?0x8fd0ff:0xffa930,.2);it.nudge=nud(.28);items.push(it)};
  ['1','2','3'].forEach(n=>add('fuse',ents[n][0],fuseModel(),'Take the fuse'));add('key',ents.k[0],cardModel(),"Take the matron's keycard");
- // the fuse you carry
- held=new T.Group();{const f=fuseModel();f.rotation.set(.25,.5,1.05);held.add(f);held.scale.setScalar(.66);held.traverse(o=>{if(o.isMesh)o.castShadow=false});held.visible=false;camera.add(held)}
+ // your own arms and hands, and the bottle that leaves them (hd/hands.js)
+ try{hands=await makeHands({T,V,coarse,fuse:fuseModel,card:cardModel,salt:saltModel})}catch(e){console.warn(e)}
+ hands=hands||{act:{take:(k,w,f)=>f(),pocket:(a,f)=>f(),press(){},fit(){},toss(f){f(camera.position.clone());return .1},swipe(){},push(){},click(){}},update(){},reset(){}};
+ tSalt=saltModel();tSalt.visible=false;scene.add(tSalt);puff=makePuff();scene.add(puff);
  const chevT=canvasTex(128,128,x=>{x.strokeStyle='#cdb877';x.lineWidth=14;x.lineCap='round';x.lineJoin='round';x.shadowColor='#ffcf5a';x.shadowBlur=14;x.beginPath();x.moveTo(26,86);x.lineTo(64,46);x.lineTo(102,86);x.stroke()}),chevG=new T.PlaneGeometry(.75,.75);
  for(let i=0;i<10;i++){const m=new T.Mesh(chevG,new T.MeshBasicMaterial({map:chevT,transparent:true,depthWrite:false}));m.rotation.order='YXZ';m.visible=false;scene.add(m);V.noMirror.push(m);chevs.push(m)}
  // inside of a locker: solid walls, light only through the slits in the door
@@ -135,16 +144,22 @@ async function build(progress){
  dSalt=saltModel();dJunk=junkModel();scene.add(dSalt,dJunk);
  agnes.group.visible=false;progress(.6);await V.warm(1);progress(.75);V.finish([W(10),1.6,W(8)]);agnes.group.visible=true;
  // compile everything up front so nothing hitches in play
- camera.position.set(W(5),1.55,W(8));camera.rotation.set(0,-1.57,0);animMatron(0,0);V.tick(0);progress(.85);await V.warm();reveal.warm();dSalt.removeFromParent();dJunk.removeFromParent();
+ camera.position.set(W(5),1.55,W(8));camera.rotation.set(0,-1.57,0);animMatron(0,0);V.tick(0);progress(.85);await V.warm();reveal.warm();dSalt.removeFromParent();dJunk.removeFromParent();puff.visible=false;
 }
+/* the latch in the middle of the gate comes in one piece with the posts, so it hung in the air when the doors swung away. Cut it out and hang it on the right door */
+function latch(g){const door=g.sub.right_door;let m=null;g.node.updateMatrixWorld(true);g.node.traverse(o=>{if(!o.isMesh||m)return;for(let p=o;p;p=p.parent)if(p===door||p===g.sub.left_door)return;m=o});if(!m||!door)return;
+ const q=m.geometry,pos=q.attributes.position,ix=q.index,n=ix?ix.count:pos.count,v=new T.Vector3(),mid=[],rest=[];
+ for(let i=0;i<n;i+=3){const t=[0,1,2].map(k=>ix?ix.getX(i+k):i+k);let x=0;for(const k of t)x+=v.fromBufferAttribute(pos,k).applyMatrix4(m.matrixWorld).x/3;(Math.abs(x-W(25))<.5?mid:rest).push(...t)}
+ if(!mid.length||!rest.length)return;const part=a=>{const c=new T.BufferGeometry();for(const k in q.attributes)c.setAttribute(k,q.attributes[k]);c.setIndex(a);c.computeBoundingBox();c.computeBoundingSphere();return c};
+ const l=m.clone(false);l.geometry=part(mid);m.geometry=part(rest);m.parent.add(l);l.updateMatrixWorld(true);door.attach(l);meshes.latch=l}
 /* ---------- state ---------- */
 const P={x:0,z:0,yaw:0,pitch:0,stam:1,torch:true,hidden:null,bob:0,stepT:0};
 const M={x:0,z:0,face:0,state:'patrol',path:[],tgt:null,t:0,sus:0,lost:0,stun:0,saw:null,repath:0,calm:0,check:null,stepT:0};
 let st=null;// progress
 let itemOn=null,itemK=0,hideK=0;const leanP=new T.Vector3();
 let mode='menu',lt=6,scan=0,keys={},prompt=null,toastT=0,subT=0,shake=0,scareT=0,fxA=0,lastChase=0,beatT=0,beatA=0;
-function fresh(){return{v:2,phase:1,fuses:0,fitted:0,taken:[],key:false,power:false,salts:0,stash:null,searched:[],guide:null,t:0,spots:null,sv:3,open:0}}
-/* random item spots each new game: fuses in three different rooms, keycard in the office; salts hidden in four drawers */
+function fresh(){return{v:2,phase:1,fuses:0,fitted:0,taken:[],key:false,power:false,gate:false,salts:0,stash:null,searched:[],guide:null,t:0,spots:null,sv:3,open:0}}
+/* random item spots each new game: fuses anywhere but the locked office, hallways too, well apart from each other; keycard in the office; salts hidden in four drawers */
 function surfaceSpots(){const out=[];const add=(x,z,kind)=>out.push({x,z,kind,room:roomName(cellOf(x),cellOf(z))});
  hides.forEach(h=>{if(h.kind==='bed')add(W(h.c),W(h.r),'bed')});
  deco.forEach(d=>{if(/nightstand|tool_cart|cardboard_box|medical_box|vintage_suitcase/.test(d.n))add(d.x,d.z,'top')});
@@ -152,32 +167,35 @@ function surfaceSpots(){const out=[];const add=(x,z,kind)=>out.push({x,z,kind,ro
 function pickSpots(){const[pc,pr]=ents.P[0],[mc,mr]=ents.M[0];
  const ok=(c,r)=>!solid(c,r)&&ch(c,r)!=='O'&&!hides.some(h=>h.ex===c&&h.er===r)&&!(c===mc&&r===mr);
  const cells=floorCells.filter(([c,r])=>ok(c,r));const office=cells.filter(([c,r])=>roomName(c,r)==="Matron's office");const rest=cells.filter(([c,r])=>roomName(c,r)!=="Matron's office");
- const rooms=[...new Set(rest.map(([c,r])=>roomName(c,r)).filter(n=>!/corridor/i.test(n)))].sort(()=>Math.random()-0.5).slice(0,3);
- const surf=surfaceSpots(),far=p=>Math.abs(cellOf(p.x)-pc)+Math.abs(cellOf(p.z)-pr)>=4;
- const fuses=rooms.map(n=>{const on=surf.filter(p=>p.room===n&&far(p));if(on.length&&Math.random()<0.8){const p=pick(on),j=p.kind==='bed'?.25:0;return[p.x+rnd(-j,j),p.z+rnd(-j,j)]}
-  const fl=rest.filter(([c,r])=>roomName(c,r)===n&&Math.abs(c-pc)+Math.abs(r-pr)>=4);const[c,r]=pick(fl);return[W(c)+rnd(-.5,.5),W(r)+rnd(-.5,.5)]});
+ const surf=surfaceSpots().filter(p=>V.surfaceY(p.x,p.z)<1.2);
+ // draw a part of the hospital first, then a place in it, so small rooms count as much as long corridors
+ const zone=(x,z)=>{const n=roomName(cellOf(x),cellOf(z));return /corridor/i.test(n)?n+(cellOf(x)/11|0):n};
+ const all=[...rest.map(([c,r])=>({x:W(c),z:W(r),kind:'floor'})),...surf.filter(p=>p.room!=="Matron's office")].map(p=>({...p,zone:zone(p.x,p.z)})),start=p=>Math.hypot(p.x-W(pc),p.z-W(pr));
+ const fuses=[];for(let gap=16;fuses.length<3;gap-=2){for(let t=0;t<40&&fuses.length<3;t++){const near=all.filter(p=>start(p)>9&&!fuses.some(f=>f.zone===p.zone||Math.hypot(f.x-p.x,f.z-p.z)<gap));if(!near.length)break;const z=pick([...new Set(near.map(p=>p.zone))]),here=near.filter(p=>p.zone===z),top=here.filter(p=>p.kind!=='floor');
+   const p={...pick(top.length&&Math.random()<.6?top:(here.some(p=>p.kind==='floor')?here.filter(p=>p.kind==='floor'):here))};const j=p.kind==='bed'?.25:p.kind==='floor'?.55:0;let ok_=false;for(let k=0;k<12&&!ok_;k++){const x=p.x+rnd(-j,j),q=p.z+rnd(-j,j);if(p.kind!=='floor'||!collide(x,q,.2,false)){p.x=x;p.z=q;ok_=true}}if(ok_)fuses.push(p)}}
  const desk=surf.filter(p=>p.room==="Matron's office"&&p.kind==='desk');const d=desk.length?pick(desk):{x:W(26),z:W(3)};
- return[...fuses,[d.x+rnd(-.3,.3),d.z+rnd(-.1,.1)]]}
+ return[...fuses.map(p=>[p.x,p.z]),[d.x+rnd(-.3,.3),d.z+rnd(-.1,.1)]]}
 /* rest each pickup on whatever is under it: a bed, desk, cabinet top or the floor */
 let itemsSettled=true;
 function settleItems(){items.forEach((it,i)=>{const y=V.surfaceY(it.x,it.z);it.base=y+.004;it.mesh.position.set(it.x,it.base,it.z);it.mesh.rotation.y=it.rot??(it.rot=Math.random()*Math.PI*2);it.halo.position.set(it.x,y+.08,it.z);it.nudge.position.set(it.x,y+.42,it.z)})}
 function pickStash(){const ix=drawers.map((_,i)=>i).sort(()=>Math.random()-0.5);return ix.slice(0,Math.min(4,ix.length))}
 function placeItems(sp){items.forEach((it,i)=>{const[x,z]=sp[i];it.x=x;it.z=z;it.c=cellOf(x);it.r=cellOf(z);it.rot=undefined});settleItems()}
 const inRoom=(c,r)=>{const n=roomName(c,r);return /^Ward/.test(n)?n:'the '+n.toLowerCase()};
-function resetWorld(save){dLook=dTake=null;dSalt?.removeFromParent();dJunk?.removeFromParent();$('scare').style.opacity=0;$('fx').style.opacity=0;fxA=0;shake=0;
+function resetWorld(save){dLook=null;soon.length=soon.fit=soon.card=soon.gate=0;fly=null;if(tSalt)tSalt.visible=false;if(puff)puff.visible=false;hands?.reset();dSalt?.removeFromParent();dJunk?.removeFromParent();$('scare').style.opacity=0;$('fx').style.opacity=0;fxA=0;shake=0;
  st=save&&save.v===2?Object.assign(fresh(),save):fresh();if(st.fuses>1){st.fitted=Math.min(2,st.fitted+st.fuses-1);st.fuses=1}
- G.power=st.power;if(!st.stash)st.stash=pickStash();
+ G.power=st.power;/* shifts saved before the gate had a button */if(st.power&&(st.key||save&&roomName(cellOf(save.px),cellOf(save.pz))==="Matron's office"))st.gate=true;G.gate=!!st.gate;if(!st.stash)st.stash=pickStash();
  if(st.sv!==3||!st.spots||st.spots.length!==items.length){st.spots=pickSpots();st.sv=3}placeItems(st.spots);
- items.forEach((it,i)=>{it.taken=st.taken.includes(i);it.mesh.visible=!it.taken;it.halo.visible=!it.taken});G.open=false;setShutter(st.open>=1?1:0);if(st.open&&st.open<1)st.open=0.001;if(meshes.gate)meshes.gate.open=st.power?1:0;
+ items.forEach((it,i)=>{it.taken=st.taken.includes(i);it.mesh.visible=!it.taken;it.halo.visible=!it.taken});G.open=false;setShutter(st.open>=1?1:0);if(st.open&&st.open<1)st.open=0.001;if(meshes.gate)meshes.gate.open=st.gate?1:0;
  meshes.genFuses.forEach((f,i)=>{f.visible=i<st.fitted;f.userData.in=1});
  applyPower();
- const[pc,pr]=ents.P[0];P.x=save?.px??W(pc);P.z=save?.pz??W(pr);P.yaw=save?.yaw??-Math.PI/2;P.pitch=0;P.stam=1;P.torch=true;P.hidden=null;if(lockIn)lockIn.visible=false;hides.forEach(h=>{if(h.mark)h.mark.visible=true;if(h.door)h.door.visible=true});drawers.forEach(d=>{d.left=0;d.o=d.want=0;if(d.node)d.node.position.z=d.base;if(d.door)d.door.rotation.y=0});
- const[mc,mr]=ents.M[0];M.x=W(mc);M.z=W(mr);Object.assign(M,{state:'patrol',path:[],tgt:null,t:0,sus:0,stun:0,saw:null,check:null,calm:0,grace:20,blind:0,face:Math.PI});
+ const[pc,pr]=ents.P[0];P.x=save?.px??W(pc);P.z=save?.pz??W(pr);P.yaw=save?.yaw??-Math.PI/2;P.pitch=0;P.stam=1;P.torch=true;P.hidden=null;if(lockIn)lockIn.visible=false;hides.forEach(h=>{if(h.mark)h.mark.visible=true;if(h.door)h.door.visible=true});drawers.forEach(d=>{d.left=0;d.o=d.want=d.pend=0;if(d.node)d.node.position.z=d.base;if(d.door)d.door.rotation.y=0});
+ const[mc,mr]=ents.M[0];M.x=W(mc);M.z=W(mr);Object.assign(M,{state:'patrol',path:[],tgt:null,t:0,sus:0,stun:0,saw:null,check:null,calm:0,grace:20,blind:0,face:Math.PI,hit:0});
  hides.forEach(h=>{h.uses=0;h.want=h.open=0;if(h.door)h.door.rotation.y=0});M.checkList=[];lastChase=performance.now();
  $('slats').className='';updHud();
 }
+function gateLight(){const on=G.power&&!st?.gate;meshes.push.material.emissiveIntensity=!G.power?0:on?1.5:.25;meshes.pushGlow.visible=on}
 function applyPower(anim){
- meshes.led.material.color.set(G.power?0x30ff60:0xff2020);meshes.genLed.material.color.set(G.power?0x30ff60:0xff2020);
+ gateLight(); meshes.genLed.material.color.set(G.power?0x30ff60:0xff2020);
  meshes.reader?.material.color.set(0xff2020);V.setPower(G.power,anim,GEN);
 }
 
@@ -202,17 +220,31 @@ const LINES={
  stun:['Ah! What... where am I?','Ugh! That smell! Who did that?','Oh... oh, my head. Why am I up?','Ammonia! You wicked, wicked child!'],
  caught:['There you are.','Lights out, dear.','Time for your injection.'],
  power:['Who turned the lights on? It is past lights-out!'],
+ heard:['Do not run in my corridors!','Who has been out of bed?','Running only makes it hurt more.'],
  key:['Who has been in my office?!','That is mine. Give it back!']};
+// lines she already has a recording for under another name
+const SAID={heard:['chase0','patrol1','chase4']};
 const TK={next:0,last:'',still:0,must:0};
 // an open drawer is about the drawer: nothing from her for a while, or it sounds as if she were talking about what is in it. A chase is never silenced
 function herQuiet(s){if(/^(chase|stun|caught)$/.test(M.state))return;TK.still=performance.now()/1000+s;lt=Math.max(lt,s+rnd(.5,3));if(busy()&&performance.now()/1000>TK.must)hush(.35);S_.still?.(s)}
-function talk(kind,force){const now=performance.now()/1000,d=Math.hypot(M.x-P.x,M.z-P.z);if(!force&&(now<TK.next||d>26||busy()||now<TK.still&&M.state!=='chase'))return;TK.must=force?now+5:0;if(mode!=='play'&&!force)return;
+function talk(kind,force){const now=performance.now()/1000;if(!force&&(now<TK.next||HR.D>24||busy()||now<TK.still&&M.state!=='chase'))return;TK.must=force?now+5:0;if(mode!=='play'&&!force)return;
  const all=LINES[kind],pool=all.filter(l=>l!==TK.last);const line=pick(pool.length?pool:all);TK.last=line;TK.next=now+(force?2.5:4);
  say('“'+line+'”',Math.max(2.4,line.length*0.075));
- if(!muted)S_.mouth(kind+all.indexOf(line),kind==='stun'||kind==='chase'?1.5:1.25)}
+ if(!muted)S_.mouth(SAID[kind]?.[all.indexOf(line)]||kind+all.indexOf(line),kind==='stun'||kind==='chase'?1.5:1.25)}
 const hush=t=>S_.hush(t),busy=()=>S_.busy(),cackle=g=>S_.cackle(g);
 function toast(a,b,k){const t=$('toast');t.querySelector('small').textContent=k||'Found';t.querySelector('strong').textContent=a;t.querySelector('span').textContent=b||'';t.style.opacity=1;t.classList.add('on');toastT=3.2}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+/* how far a sound from her really travels to you. In plain sight: the straight line. Otherwise round through the doors, or dulled through the walls,
+   whichever is shorter; and it seems to come from the last doorway on that way that you can see */
+const HR={D:99,wall:false,x:0,z:0,t:0};
+function hearHer(dt){HR.t-=dt;const d=Math.hypot(M.x-P.x,M.z-P.z);if(HR.t>0)return;HR.t=.15;
+ if(los(M.x,M.z,P.x,P.z)){HR.wall=false;HR.D=d;HR.x=M.x;HR.z=M.z;return}
+ HR.wall=true;HR.x=M.x;HR.z=M.z;let far=d+6;const p=d<30&&bfs(cellOf(P.x),cellOf(P.z),cellOf(M.x),cellOf(M.z));
+ if(p){const way=Math.max(d,(p.length-1)*S*.82)+1.5;if(way<=far){far=way;for(let i=1;i<p.length&&los(P.x,P.z,W(p[i][0]),W(p[i][1]));i++){HR.x=W(p[i][0]);HR.z=W(p[i][1])}}}HR.D=far}
+/* running is loud: within a room and a half she hears it, says so, and comes to where it was */
+const RUN=18;let runSaid=-99;
+function hearRun(){if(/^(chase|stun|caught)$/.test(M.state)||Math.hypot(M.x-P.x,M.z-P.z)>=RUN||M.grace>14)return;const now=performance.now()/1000,was=M.state;noise(P.x,P.z,RUN);
+ if(now-runSaid>14&&was!=='investigate'&&!(busy()&&now<TK.must)){runSaid=now;talk('heard',true)}}
 function noise(x,z,rad){if(M.state==='chase'||M.state==='stun'||M.state==='caught')return;if(Math.hypot(M.x-x,M.z-z)<rad){M.state='investigate';goTo(x,z);M.t=0}}
 
 /* ---------- tasks: done in any order; the guide shows only for the task you pick ---------- */
@@ -222,10 +254,11 @@ const capRoom=t=>t.replace(/^the /,'').replace(/^./,c=>c.toUpperCase());
 function tasks(){const fz=items.filter(i=>i.type==='fuse'),key=items.find(i=>i.type==='key');
  return[...fz.map((f,i)=>({id:'fuse'+i,icon:'fuse',title:'Fuse '+(i+1),where:capRoom(inRoom(f.c,f.r)),done:f.taken,locked:!f.taken&&st.fuses>0,lock:'Fit the fuse you are carrying first',tg:f,lab:'Fuse'})),
   {id:'gen',icon:'gen',title:st.fuses?'Fit your fuse in the generator':'Fit the fuses, one at a time',where:'Generator room · '+st.fitted+'/3 fitted'+(st.fuses?' · 1 in your hand':''),done:st.power,tg:GEN,lab:'Generator'},
-  {id:'key',icon:'key',title:"Take the matron's keycard",where:"Matron's office",done:st.key,locked:!st.power,lock:'Her office is maglocked until the power is back',tg:key,lab:'Keycard'},
+  {id:'gate',icon:'gate',title:"Open the gate to the matron's office",where:'Green button beside the gate, main corridor',done:!!st.gate,locked:!st.power,lock:'The button is dead until all three fuses are in',tg:PANEL,lab:'Gate'},
+  {id:'key',icon:'key',title:"Take the matron's keycard",where:"Matron's office",done:st.key,locked:!st.gate,lock:'It is in her office, behind the locked gate',tg:key,lab:'Keycard'},
   {id:'exit',icon:'exit',title:'Escape through the ambulance bay',where:'Far east end of the lower corridor',done:st.phase>=5,locked:!st.key,lock:'The shutter needs her keycard',tg:EXIT,lab:'Exit'},
   {id:'salts',icon:'salt',title:'Smelling salts',where:(st.salts?st.salts+' carried · ':'')+(drawers.length-st.searched.length)+' drawers left to search',optional:true,done:st.searched.length>=drawers.length,tg:nearestDrawer(),lab:'Drawer'}]}
-const TASKS=6;
+const TASKS=7;
 function progress(){if(!st)return 0;return tasks().filter(t=>!t.optional&&t.done).length}
 function guided(){if(!st||!st.guide)return null;const t=tasks().find(t=>t.id===st.guide);if(!t||t.done||t.locked||!t.tg){st.guide=null;return null}return t}
 function objective(){const g=guided(),n=progress();
@@ -241,7 +274,7 @@ function updHud(){const[o,s]=objective(),n=progress(),g=guided();$('objT').textC
  if(o!==lastObj){if(lastObj){const ob=$('obj');ob.classList.remove('pop');void ob.offsetWidth;ob.classList.add('pop')}lastObj=o}
  [...$('charges').children].forEach((p,i)=>p.classList.toggle('on',i<st.salts));$('charges').parentElement.style.opacity=st.salts?1:.45;
  $('torchSt').textContent=P.torch?'Torch on · T':'Torch off · T';$('torchSt').classList.toggle('off',!P.torch);const tf=$('tSalt'),tt=$('tTorch');if(tf){tf.textContent=st.salts?'Salts '+st.salts:'Salts';tf.classList.toggle('dim',!st.salts);tt.classList.toggle('dim',!P.torch)}}
-const TICON={fuse:'<path d="M9 3h6v4H9zM8 7h8v10H8zM9 17h6v4H9z"/>',gen:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',key:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h6M7 14h3"/>',exit:'<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>',salt:'<path d="M10 2h4v5l3 4v10H7V11l3-4z"/><path d="M7 14h10"/>'};
+const TICON={fuse:'<path d="M9 3h6v4H9zM8 7h8v10H8zM9 17h6v4H9z"/>',gate:'<path d="M4 21V7a8 5 0 0 1 16 0v14M8 21V5M12 21V3M16 21V5M4 13h16"/>',gen:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',key:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h6M7 14h3"/>',exit:'<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>',salt:'<path d="M10 2h4v5l3 4v10H7V11l3-4z"/><path d="M7 14h10"/>'};
 function taskRows(){return tasks().map(t=>{const state=t.done?'done':t.locked?'locked':'open',on=st.guide===t.id;
  return `<li class="tk ${state}${on?' on':''}${t.optional?' opt':''}"><span class="ti"><svg viewBox="0 0 24 24">${t.done?'<path d="M5 12.5 10 17 19 7"/>':t.locked?'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>':TICON[t.icon]}</svg></span><span class="tx"><b>${t.title}${t.optional?' <em>optional</em>':''}${t.optional&&st.salts?' <em>'+st.salts+' carried</em>':''}</b></span>`+
   (state==='open'&&t.tg&&!t.optional?`<button class="find${on?' on':''}" data-task="${t.id}" aria-label="${on?'Turn off the guide':'Show the way to '+t.title}" title="${on?'Guide on. Tap to turn off':'Show the way'}"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg><span>${on?'Guiding':'Find'}</span></button>`:'')+'</li>'}).join('')}
@@ -253,7 +286,7 @@ function taskDone(id){sfx.task();if(st.guide===id){st.guide=null;routeKey='';set
 /* ---------- route guidance ---------- */
 function updRoute(){const tg=objective()[2];if(!tg){route=[];routeKey='';return}
  let tc=cellOf(tg.x),tr=cellOf(tg.z);const pc=cellOf(P.hidden?W(P.hidden.ex):P.x),pr=cellOf(P.hidden?W(P.hidden.er):P.z);
- const key=[pc,pr,tc,tr,G.power].join();if(key===routeKey)return;routeKey=key;
+ const key=[pc,pr,tc,tr,G.power,G.gate].join();if(key===routeKey)return;routeKey=key;
  if(solid(tc,tr)){let b=null,bd=1e9;for(const[dx,dy]of N4){const c=tc+dx,r=tr+dy;if(!solid(c,r)){const d=Math.abs(c-pc)+Math.abs(r-pr);if(d<bd){bd=d;b=[c,r]}}}if(b)[tc,tr]=b}
  route=bfs(pc,pr,tc,tr)||[]}
 function drawGuide(t){
@@ -281,56 +314,100 @@ function findTarget(){
  drawers.forEach((d,i)=>{const done=st.searched.includes(i);const o={label:done?'Searched. Nothing left':d.label,act:()=>search(i),drawer:i};consider(d.fx,d.fz,o,d.reach);consider(d.x,d.z,o,d.reach)});
  hides.forEach(h=>{const o={label:h.label,act:()=>hide(h),hide:h};consider(h.fx,h.fz,o,h.reach);consider(h.hx,h.hz,o,h.reach)});
  consider(W(28),W(12),{label:st.power?'The generator hums':st.fuses?'Fit the fuse':`Generator · ${st.fitted}/3 fuses fitted`,act:fitFuses},2.4);
- if(!G.power)consider(W(25),W(6),{label:'Locked. The maglock has no power',act:()=>{sfx.deny();say('The door won\'t budge. The lock needs power.')}},2.2);
+ if(!st.gate){const o={label:G.power?'Push the green button':'Gate button. No power',act:pushGate};consider(PANEL.x,PANEL.z,o,2.2,.1);consider(W(25),W(6),G.power?{label:'Locked. Push the green button beside the gate',act:()=>{sfx.deny();say('Locked. The green button is on the wall beside the gate.')}}:{label:'Locked. The gate has no power',act:()=>{sfx.deny();say('It won\'t budge. The gate needs power: fit all three fuses.')}},2)}
  if(!st.open)consider(W(31.5),W(17),{label:st.key?'Swipe keycard':'Shutter locked. Needs a keycard',act:exitTry},2.4);
  return best;
 }
+/* things the hands do take a moment to happen: the hand has to get there first. Counted in play time, so a pause holds them */
+const soon=[],later=(t,fn)=>soon.push({t,fn}),soonTick=dt=>{for(const k of soon.slice())if((k.t-=dt)<=0){const i=soon.indexOf(k);if(i>=0){soon.splice(i,1);k.fn()}}};
 function take(it){if(it.type==='fuse'&&st.fuses){sfx.full();say('You can only carry one fuse. Fit it in the generator, then come back.',3);if(!st.guide){st.guide='gen';routeKey=''}updHud();return}
- if(it.type==='key')setTimeout(()=>talk('key',true),600);it.taken=true;it.mesh.visible=false;it.halo.visible=false;it.nudge.visible=false;st.taken.push(items.indexOf(it));it.type==='fuse'?sfx.fuseTake():sfx.card();noise(it.x,it.z,4);
+ if(it.type==='key')setTimeout(()=>talk('key',true),600);it.taken=true;{const m=it.mesh;hands.act.take(it.type==='key'?'card':it.type,m.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,.04,0)),()=>{m.visible=false})}it.halo.visible=false;it.nudge.visible=false;st.taken.push(items.indexOf(it));it.type==='fuse'?sfx.fuseTake():sfx.card();noise(it.x,it.z,4);
  if(it.type==='fuse'){st.fuses++;const n=items.filter(i=>i.type==='fuse'&&i.taken).length;toast('Fuse '+n+' of 3','Take it to the generator. You can only carry one.');taskDone('fuse'+items.filter(i=>i.type==='fuse').indexOf(it))}
  if(it.type==='key'){st.key=true;st.phase=4;toast('Keycard','Now get to the ambulance bay.','Taken');taskDone('key')}
  updHud()}
 function search(i){if(st.searched.includes(i)){sfx.deny();return}const d=drawers[i];if(d.want)return;st.searched.push(i);herQuiet(5);sfx.rummage(d);d.want=1;d.left=2.4;fillDrawer(d,st.stash.includes(i)?(st.salts>=3?'keep':'salt'):'junk');noise(d.x,d.z,5);
  if(st.stash.includes(i)){if(st.salts>=3){st.searched.pop();say('There is an ampoule here, but your pockets are full.',2.5);return}st.salts++;st.found=(st.found||0)+1;
-  setTimeout(()=>{sfx.found();toast('Smelling salts',st.found===1?(coarse?'When she is within reach, tap Salts to crack it under her nose.':'When she is within reach, press F to crack it under her nose.'):`${st.salts} carried`)},800)}
+  setTimeout(()=>{sfx.found();toast('Smelling salts',st.found===1?(coarse?'When she is a few steps away, tap Salts to throw it in her face.':'When she is a few steps away, press F to throw it in her face.'):`${st.salts} carried`)},800)}
  else setTimeout(()=>{sfx.empty();say(pick(['Empty. Old gauze and a rusted spoon.','Nothing. Just yellowed forms.','Empty, apart from a dead moth.','Only a broken thermometer.']),2.4)},750);
  if(st.searched.length>=drawers.length)taskDone('salts');setTimeout(updHud,460)}
 /* what lies in the drawer: a brown bottle of smelling salts you see, then take; or rubbish */
-let dSalt=null,dJunk=null,dTake=null;
+let dSalt=null,dJunk=null;
 function saltModel(){const g=new T.Group(),b=new T.Group();g.add(b);const lab=canvasTex(256,128,(x,w,h)=>{x.fillStyle='#a89e82';x.fillRect(0,0,w,h);x.fillStyle='#8a1c16';x.fillRect(0,0,w,20);x.fillRect(0,h-14,w,14);x.fillStyle='#1d1a16';x.textAlign='center';x.font='bold 31px Georgia,serif';for(const c of[w*.25,w*.75]){x.font='bold 23px Georgia,serif';x.fillText('SMELLING',c,54);x.fillText('SALTS',c,80);x.font='12px Georgia,serif';x.fillText('AMMONIA',c,102)}});
  const gl=lit({color:0x6b3410,roughness:.3,emissive:0x1c0a02}),cap=lit({color:0x8f897a,roughness:.6}),lb=lit({map:lab,roughness:.8});
  const m=(q,a,y)=>{const o=new T.Mesh(q,a);o.position.y=y;b.add(o)};m(new T.CylinderGeometry(.028,.028,.082,20),gl,0);m(new T.CylinderGeometry(.0287,.0287,.052,20,1,true),lb,-.004);m(new T.CylinderGeometry(.014,.027,.014,20),gl,.048);m(new T.CylinderGeometry(.017,.017,.026,18),cap,.067);b.rotation.set(0,0,1.45);b.rotation.order='ZYX';return g}
 function junkModel(){const g=new T.Group(),pap=lit({color:0xb9ae8e,roughness:1,side:T.DoubleSide}),rust=lit({color:0x5a3520,roughness:.75,metalness:.3}),ga=lit({color:0xc9c2ae,roughness:1});const p=new T.Mesh(new T.PlaneGeometry(.15,.10),pap);p.rotation.set(-1.57,0,.5);p.position.set(-.05,.004,-.01);g.add(p);const p2=p.clone();p2.rotation.z=-.3;p2.position.set(.03,.007,.02);g.add(p2);
  const r=new T.Mesh(new T.CylinderGeometry(.021,.021,.045,16),ga);r.rotation.z=1.57;r.position.set(.075,.026,-.01);g.add(r);const s=new T.Mesh(new T.CylinderGeometry(.003,.003,.10,8),rust);s.rotation.set(0,.5,1.57);s.position.set(-.03,.013,.035);g.add(s);const bo=new T.Mesh(new T.SphereGeometry(.014,12,8),rust);bo.scale.set(1.4,.35,1);bo.rotation.y=.5;bo.position.set(-.078,.014,.061);g.add(bo);return g}
-function fillDrawer(d,what){if(!d.node)return;dSalt||=saltModel();dJunk||=junkModel();dTake=null;const big=d.reach>2,o=what==='junk'?dJunk:dSalt;(what==='junk'?dSalt:dJunk).removeFromParent();
- if(!d.fl)d.fl=big?{y:-.085,z:.135}:{y:-.030,z:-.055};o.position.set(0,d.fl.y+(what==='junk'?0:.030),d.fl.z-(what==='junk'?(big?.11:.055):0));o.rotation.set(0,what==='junk'?rnd(-.12,.12):rnd(-.2,.2),0);o.scale.setScalar(big?1.45:1.15);o.visible=true;d.node.add(o);dLook={o,d,t:0};if(what==='salt')dTake={d,t:0}}
-/* taking it: the bottle rises out of the drawer towards you */
-const dv=new T.Vector3();let dLook=null;function drawerTick(dt){
+function fillDrawer(d,what){if(!d.node)return;dSalt||=saltModel();dJunk||=junkModel();const big=d.reach>2,o=what==='junk'?dJunk:dSalt;(what==='junk'?dSalt:dJunk).removeFromParent();
+ if(!d.fl)d.fl=big?{y:-.085,z:.135}:{y:-.030,z:-.055};o.position.set(0,d.fl.y+(what==='junk'?0:.030),d.fl.z-(big?.11:.055));o.rotation.set(0,what==='junk'?rnd(-.12,.12):rnd(-.2,.2),0);o.scale.setScalar(big?1.45:1.15);o.visible=true;d.node.add(o);dLook={o,d,t:0};
+ if(what==='salt')hands.act.pocket(()=>(o.parent===d.node?o:d.node).getWorldPosition(new T.Vector3()),()=>{dSalt.visible=false;if(dLook&&dLook.o===dSalt)dLook=null})}
+let dLook=null;function drawerTick(dt){
  // the view stays yours: only a small light shows what is inside. Walk or turn away whenever you like
- if(dLook){const k=dLook;k.t+=dt;if(k.t>2.2||Math.hypot(P.x-k.d.x,P.z-k.d.z)>3.2)dLook=null;else if(!(dTake&&dTake.w))k.o.getWorldPosition(leanP)}
- if(!dTake)return;const k=dTake;k.t+=dt;if(k.t<.6)return;if(!k.w){/* already in your pocket: if you have walked off, it is simply not shown */if(P.hidden||Math.hypot(P.x-k.d.x,P.z-k.d.z)>2.1){dTake=null;dSalt.removeFromParent();return}k.w=dSalt.getWorldPosition(new T.Vector3());scene.attach(dSalt)}const e=Math.min(1,(k.t-.6)/.5),s=e*e*(3-2*e);dv.set(.12,-.24,-.42).applyQuaternion(camera.quaternion).add(camera.position);dSalt.position.lerpVectors(k.w,dv,s);dSalt.position.y+=Math.sin(e*3.14)*.08;dSalt.rotation.y+=dt*1.5;if(k.t>1.4){dSalt.visible=false;dSalt.removeFromParent();dTake=null}}
-function fitFuses(){if(st.power){return}if(!st.fuses){sfx.deny();say(st.fitted?`${st.fitted} of 3 fitted. Find the next one.`:'Three empty fuse sockets. Bring the fuses here one at a time.',2.6);return}
- st.fitted++;st.fuses=0;const slot=meshes.genFuses[st.fitted-1];if(slot){slot.visible=true;slot.userData.in=0}sfx.fuseFit(st.fitted);shake=Math.max(shake,.18);
+ if(dLook){const k=dLook;k.t+=dt;if(k.t>2.2||Math.hypot(P.x-k.d.x,P.z-k.d.z)>3.2)dLook=null;else k.o.getWorldPosition(leanP)}}
+/* the thrown bottle, and the cloud of salts it bursts into: ninety soft specks in one draw, a few of them glass */
+let fly=null;
+function makePuff(){const n=90,a=new Float32Array(n*3),b=new Float32Array(n*2);for(let i=0;i<n;i++){const u=rnd(-1,1),f=rnd(0,6.283),r=Math.sqrt(1-u*u);a.set([Math.cos(f)*r,u,Math.sin(f)*r],i*3);b.set([Math.random(),i<14?1:0],i*2)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));g.setAttribute('k',new T.BufferAttribute(b,2));
+ const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},o:{value:new T.Vector3()},d:{value:new T.Vector3()},h:{value:700},li:{value:1}},
+  vertexShader:'attribute vec2 k;uniform float t,h;uniform vec3 o,d;varying float a,g,q;void main(){g=k.y;q=k.x*40.;float e=1.-exp(-t*(3.+5.*k.x));vec3 p=o+(position*(.05+.55*k.x*k.x+.12*fract(k.x*7.))*vec3(1.2,.8,1.2)+d*.45*k.x)*e*(g>.5?1.5:1.);p.y-=g>.5?t*t*3.6:t*t*.16;vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=(g>.5?.010:.10+.36*e*(.3+k.x))*h/max(.25,-v.z);a=g>.5?1.-smoothstep(.5,.7,t):(1.-smoothstep(.05,1.0+.6*k.x,t))*.13*smoothstep(0.,.03,t);}',
+  fragmentShader:'uniform float li;varying float a,g,q;void main(){vec2 c=gl_PointCoord-.5;float r=length(c);vec2 w=c*9.+q;float n=.5+.5*sin(w.x+1.7*sin(w.y*.8+q))*sin(w.y*1.2+1.3*sin(w.x*.7));float s=g>.5?step(r,.4):smoothstep(.5,.05,r)*n*n;gl_FragColor=vec4((g>.5?vec3(.42,.22,.09):vec3(.40,.39,.35))*li,a*s);}'});
+ const p=new T.Points(g,m);p.frustumCulled=false;return p}
+function flyTick(dt){if(fly){fly.t+=dt;const e=Math.min(1,fly.t/fly.d);tSalt.position.set(fly.a.x+(M.x-fly.a.x)*e,fly.a.y+(1.52-fly.a.y)*e+Math.sin(e*3.14)*fly.h,fly.a.z+(M.z-fly.a.z)*e);tSalt.rotation.set(fly.t*19,1,fly.t*7);if(e>=1){tSalt.visible=false;fly=null}}
+ if(puff.visible){const u=puff.material.uniforms;u.t.value+=dt;if(u.t.value>1.8)puff.visible=false}}
+function fitFuses(){if(st.power||soon.fit){return}if(!st.fuses){sfx.deny();say(st.fitted?`${st.fitted} of 3 fitted. Find the next one.`:'Three empty fuse sockets. Bring the fuses here one at a time.',2.6);return}
+ const slot=meshes.genFuses[st.fitted];soon.fit=1;hands.act.fit(slot?slot.userData.home.clone():new T.Vector3(GEN.x,1.1,GEN.z));later(.40,()=>{soon.fit=0;fuseIn(slot)})}
+function fuseIn(slot){st.fitted++;st.fuses=0;if(slot){slot.visible=true;slot.userData.in=.55}sfx.fuseFit(st.fitted);shake=Math.max(shake,.18);
  if(st.fitted<3){toast('Fuse fitted',`${st.fitted} of 3. Go back for the next one.`,'Generator');if(st.guide==='gen'){st.guide=null;routeKey=''}}
- if(st.fitted>=3){st.power=true;st.phase=3;G.power=true;applyPower(true);sfx.power();shake=0.6;toast('Power restored','The office maglock just clicked open.','Generator');taskDone('gen');
+ if(st.fitted>=3){st.power=true;st.phase=3;G.power=true;applyPower(true);sfx.power();shake=0.6;toast('Power restored',"Push the green button beside the matron's gate.",'Generator');taskDone('gen');
   setTimeout(()=>talk('power',true),1400);M.state='investigate';goTo(W(28),W(13));}
  updHud()}
-function exitTry(){if(!st.key){sfx.beep(false);say('The card reader blinks red. You need the matron\'s keycard.');return}if(st.open)return;st.guide=null;
+/* the gate: only the button opens it, and the button is dead until the generator runs */
+function pushGate(){if(st.gate||soon.gate)return;soon.gate=1;hands.act.press(new T.Vector3(PANEL.x,PANEL.y,PANEL.z+.05));
+ later(.30,()=>{soon.gate=0;meshes.push.position.z=.026;later(.16,()=>{meshes.push.position.z=.036});if(!G.power){sfx.deny();say('Dead. Fit all three fuses in the generator first.');return}
+  sfx.beep(true);st.gate=true;gateLight();routeKey='';toast('Gate open','The keycard is on a desk inside.',"Matron's office");taskDone('gate')})}
+function exitTry(){if(!st.key){sfx.beep(false);say('The card reader blinks red. You need the matron\'s keycard.');return}if(st.open||soon.card)return;st.guide=null;
+ soon.card=1;hands.act.swipe(meshes.reader.getWorldPosition(new T.Vector3()));later(.5,()=>{soon.card=0;openExit()})}
+function openExit(){
  meshes.reader.material.color.set(0x30ff60);sfx.beep(true);st.open=0.001;sfx.grind({x:EXIT.x,z:EXIT.z});shake=0.35;toast('Shutter','It is grinding open. Hold out a few seconds.','Ambulance bay');
  if(M.state!=='stun'&&M.state!=='caught'){M.state='investigate';M.grace=0;goTo(EXIT.x-3,EXIT.z);M.t=0}setTimeout(()=>{if(mode==='play')talk('chase',true)},900);updHud()}
 function setShutter(f){const sh=meshes.shutter;if(!sh)return;const k=Math.max(0.06,1-f);sh.scale.y=k;sh.position.y=2.59*(1-k);V.dawn.intensity=f*9;G.open=f>=1}
 function hide(h){if(M.state==='chase'){const seen=Math.hypot(M.x-P.x,M.z-P.z)<16&&los(M.x,M.z,P.x,P.z);if(seen)M.saw=h}
  h.uses++;P.hidden=h;P.prevYaw=P.yaw;P.yaw=h.yaw;P.pitch=h.kind==='bed'?0.05:0;P.torch=false;sfx.hide(h.kind);$('slats').className=h.kind;if(h.mark)h.mark.visible=false;if(h.kind==='locker'&&lockIn){lockIn.position.set(h.hx,0,h.hz);lockIn.rotation.y=h.yaw+Math.PI;lockIn.visible=true;h.door.visible=false}if(coarse)$('hideHint').textContent='Hidden · tap Use to leave';$('hideHint').style.opacity=1;updHud()}
-function unhide(){const h=P.hidden;if(!h)return;P.hidden=null;if(h.mark)h.mark.visible=true;if(lockIn)lockIn.visible=false;if(h.door)h.door.visible=true;P.x=h.px;P.z=h.pz;/* a door next to a wall would leave you inside it: step towards the middle of the cell */{const cx=W(cellOf(h.px)),cz=W(cellOf(h.pz));for(let i=0;i<20&&collide(P.x,P.z,.33,false);i++){P.x+=(cx-P.x)*.15;P.z+=(cz-P.z)*.15}}$('slats').className='';sfx.unhide(h.kind);$('hideHint').style.opacity=0;noise(P.x,P.z,3)}
-/* smelling salts: crack an ammonia ampoule under her nose. Only works within arm's reach. She jolts awake, staggers and is lost for a few seconds. */
-const SALT_REACH=3.2;
-function saltReady(){if(!st||!st.salts||P.hidden||M.state==='caught'||M.state==='stun')return false;const dx=M.x-P.x,dz=M.z-P.z,d=Math.hypot(dx,dz);return d<SALT_REACH&&los(P.x,P.z,M.x,M.z)}
+function unhide(){const h=P.hidden;if(!h)return;P.hidden=null;if(h.kind==='locker')hands.act.push();if(h.mark)h.mark.visible=true;if(lockIn)lockIn.visible=false;if(h.door)h.door.visible=true;P.x=h.px;P.z=h.pz;/* a door next to a wall would leave you inside it: step towards the middle of the cell */{const cx=W(cellOf(h.px)),cz=W(cellOf(h.pz));for(let i=0;i<20&&collide(P.x,P.z,.33,false);i++){P.x+=(cx-P.x)*.15;P.z+=(cz-P.z)*.15}}$('slats').className='';sfx.unhide(h.kind);$('hideHint').style.opacity=0;noise(P.x,P.z,3)}
+/* smelling salts: a bottle of ammonia, thrown in her face. Only works from a step or two away. She jolts awake, staggers and is lost for a few seconds. */
+const SALT_REACH=7;
+function saltReady(){if(!st||!st.salts||P.hidden||M.hit||M.state==='caught'||M.state==='stun')return false;const dx=M.x-P.x,dz=M.z-P.z,d=Math.hypot(dx,dz);/* further than a few steps you have to be facing her */return d<SALT_REACH&&(d<2.5||(-Math.sin(P.yaw)*dx-Math.cos(P.yaw)*dz)/d>.6)&&los(P.x,P.z,M.x,M.z)}
 function useSalts(){if(mode!=='play')return;if(!st.salts){sfx.deny();say('No smelling salts. Search the drawers for ammonia ampoules.',2.6);return}
- if(P.hidden){sfx.deny();return}
- if(!saltReady()){sfx.deny();say(Math.hypot(M.x-P.x,M.z-P.z)<9?'Not yet. Let her get within arm\'s reach.':'She has to be right next to you.',2);return}
- st.salts--;sfx.snap();fxA=Math.max(fxA,0.25);M.state='stun';M.stun=5;M.sus=0;M.path=[];M.saw=null;updHud();setTimeout(()=>talk('stun',true),250)}
+ if(P.hidden||M.hit){M.hit||sfx.deny();return}
+ if(!saltReady()){sfx.deny();say(Math.hypot(M.x-P.x,M.z-P.z)<SALT_REACH&&los(P.x,P.z,M.x,M.z)?'Face her, then throw.':'Too far. Let her come a little closer.',2);return}
+ // from the moment you throw, she can't catch you: the bottle is on its way
+ st.salts--;M.hit=1;updHud();const air=Math.max(.12,Math.hypot(M.x-P.x,M.z-P.z)/20),t=hands.act.toss(a=>{fly={a,t:0,d:air,h:.03+air*.7};tSalt.visible=true;tSalt.position.copy(a)});later(t+air,saltHit)}
+function saltHit(){const u=puff.material.uniforms,dx=M.x-P.x,dz=M.z-P.z,d=Math.hypot(dx,dz)||1;u.t.value=0;u.o.value.set(M.x-dx/d*.16,1.52,M.z-dz/d*.16);u.d.value.set(dx/d,.1,dz/d);u.h.value=V.ren.domElement.height*.7;u.li.value=P.torch?1:.3;puff.visible=true;
+ sfx.snap();fxA=Math.max(fxA,0.18);M.hit=0;M.state='stun';M.stun=5;M.sus=0;M.path=[];M.saw=null;updHud();setTimeout(()=>talk('stun',true),250)}
 
 /* ---------- matron AI ---------- */
+/* ---- how she walks. The route is a list of floor squares; she looks along it for the furthest one she can reach in a straight line, and walks a curve
+   towards it: her heading turns at a limited rate, she slows into a turn, and gathers speed out of it */
+const turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function roomFor(x,z,r){if(collide(x,z,r,false))return false;for(const d of deco){if(!d.r)continue;const b=decoBox(d);if(b){if(hitBox(x,z,.3,b))return false}else if((d.x-x)**2+(d.z-z)**2<(d.r+.25)**2)return false}return true}
+function clearWalk(ax,az,bx,bz,r=.45){const n=Math.ceil(Math.hypot(bx-ax,bz-az)/.22);if(n>50)return false;for(let i=1;i<=n;i++)if(!roomFor(ax+(bx-ax)*i/n,az+(bz-az)*i/n,r))return false;return true}
+function walkOn(dt,spd){const ch_=M.state==='chase',pa=M.path;
+ // cut the corners the room allows (a few looks a frame are plenty)
+ for(let i=0;i<3&&pa.length>1&&clearWalk(M.x,M.z,pa[1][0],pa[1][1]);i++)pa.shift();
+ const[tx,tz]=pa[0],vx=tx-M.x,vz=tz-M.z,vd=Math.hypot(vx,vz),last=pa.length===1;
+ if(vd<(last?.25:.4)){pa.shift();M.near=1e9;return M.v>.1}
+ // not getting closer for a while (a tight spot): walk straight at it for a moment
+ if(M.wp!==pa[0]){if(!M.wp||Math.hypot(M.wp[0]-tx,M.wp[1]-tz)>.8){M.near=1e9;M.slow=0}M.wp=pa[0]}if(vd<M.near-.05){M.near=vd;M.slow=0}else if(Math.abs(turn(Math.atan2(vx,vz)-(M.dir??M.face)))<.8||M.slow>0&&M.v>1)M.slow=(M.slow||0)+dt;else M.slow=(M.slow||0)+dt*.3;const plain=M.slow>1.1;if(M.slow>2.4){M.slow=0;M.near=vd}
+ // left alone on her rounds she drifts a little from side to side, and her pace is never quite even
+ let want=Math.atan2(vx,vz);const calm=M.state==='patrol'||M.state==='investigate';M.ph=(M.ph||0)+dt;
+ if(calm&&!plain&&vd>2.2){const k=Math.sin(M.ph*.83)*.6+Math.sin(M.ph*.37+2)*.4,o=k*.17;if(roomFor(M.x+Math.sin(want+o)*.9,M.z+Math.cos(want+o)*.9,.45))want+=o}
+ if(M.dir===undefined)M.dir=M.face;const e=turn(want-M.dir),A=Math.abs(e),mw=ch_?5.2:calm?2.3:3;
+ M.w=(M.w||0)+(Math.max(-mw,Math.min(mw,e*(ch_?7:3.6)))-(M.w||0))*Math.min(1,dt*(ch_?14:7));M.dir=plain?turn(M.dir+Math.max(-6*dt,Math.min(6*dt,e))):turn(M.dir+M.w*dt);
+ let v=spd*(calm?1+.07*Math.sin(M.ph*.61)+.05*Math.sin(M.ph*1.7):1)*Math.max(.12,A<.35?1:Math.cos(Math.min(1.5,(A-.35)*(ch_?.85:1.05))));
+ if(A>.3)v=Math.min(v,Math.max(.35,vd*mw*.8));// tight circle rather than orbiting the spot
+ if(last&&!ch_)v=Math.min(v,.55+vd*1.7);
+ M.v=(M.v||0)+(v-(M.v||0))*Math.min(1,dt*(v<(M.v||0)?6:3.2));
+ const s=Math.min(vd,Math.max(.25,M.v)*dt),nx=M.x+Math.sin(M.dir)*s,nz=M.z+Math.cos(M.dir)*s;if(!collide(nx,M.z,.25,false))M.x=nx;if(!collide(M.x,nz,.25,false))M.z=nz;
+ M.face=turn(M.face+turn(M.dir-M.face)*Math.min(1,dt*9));return true}
 function updateMatron(dt){
  const dx=P.x-M.x,dz=P.z-M.z,d=Math.hypot(dx,dz);
  if(M.state==='caught')return;
@@ -351,7 +428,7 @@ function updateMatron(dt){
  if(see&&M.sus>=1&&M.state!=='chase'){M.state='chase';M.lost=0;M.repath=0;sfx.sting();talk('spot',true);lt=rnd(2.5,4);lastChase=performance.now()}
  // the moment she glimpses you she turns and heads your way
  else if(see&&M.state!=='chase'&&M.state!=='check'&&M.sus>0.25){M.face+=Math.atan2(Math.sin(Math.atan2(dx,dz)-M.face),Math.cos(Math.atan2(dx,dz)-M.face))*Math.min(1,dt*6);if(M.repath<=0){M.state='investigate';goTo(P.x,P.z);M.repath=0.4}}
- const spd={patrol:1.9,investigate:2.9,search:0,check:2.4,chase:G.power?4.4:4.1}[M.state]||1.9;
+ const spd={patrol:2.05,investigate:2.9,search:0,check:2.4,chase:G.power?4.4:4.1}[M.state]||1.9;
  M.repath-=dt;
  if(M.state==='chase'){
   lastChase=performance.now();if(Math.random()<dt*0.18)talk('chase');
@@ -379,14 +456,12 @@ function updateMatron(dt){
    if(h.door){if(M.t>0.4&&!h.want){h.want=1;sfx.creak({x:h.fx,z:h.fz})}if(M.t>0.85&&P.hidden===h)return caught(true);if(M.t>1.5){h.want=0;M.check=null;sfx.slam({x:h.fx,z:h.fz});if(M.checkList.length&&Math.random()<0.5)talk('empty')}}
    else if(M.t>1.2){if(P.hidden===h)return caught(true);M.check=null}}}
  // move along path
- let moving=false;
- if(M.path.length&&spd>0){const[tx,tz]=M.path[0],vx=tx-M.x,vz=tz-M.z,vd=Math.hypot(vx,vz);
-  // round corners: skip a waypoint early when the next one is in clear reach
-  if(M.path.length>1&&vd<1.1){const[nx2,nz2]=M.path[1];let ok=true;for(let i=1;i<=6;i++){const f=i/6;if(collide(M.x+(nx2-M.x)*f,M.z+(nz2-M.z)*f,0.3)){ok=false;break}}if(ok)M.path.shift()}
-  if(vd<0.25)M.path.shift();else{M.v=(M.v||0)+(spd-(M.v||0))*Math.min(1,dt*3.2);const s=Math.min(vd,Math.max(0.3,M.v)*dt);const nx=M.x+vx/vd*s,nz=M.z+vz/vd*s;if(!collide(nx,M.z,0.25,false))M.x=nx;if(!collide(M.x,nz,0.25,false))M.z=nz;moving=true;const want=Math.atan2(vx,vz);let df=want-M.face;df=Math.atan2(Math.sin(df),Math.cos(df));M.face+=df*Math.min(1,dt*5)}}
- if(!moving)M.v=Math.max(0,(M.v||0)-dt*4);
+ let moving=false;if(M.path.length&&spd>0)moving=walkOn(dt,M.hit?Math.min(spd,1.2):spd);
+ // at the end of her route but you are still out of reach, pressed in among the furniture: she comes the last step
+ if(!moving&&!M.hit&&M.state==='chase'&&see&&!M.saw&&d>1){const s=1.7*dt,nx=M.x+dx/d*s,nz=M.z+dz/d*s;if(!collide(nx,M.z,.25,false)){M.x=nx;moving=true}if(!collide(M.x,nz,.25,false)){M.z=nz;moving=true}if(moving){M.v=1.7;M.w=0;M.dir=M.face}}
+ if(!moving){M.v=Math.max(0,(M.v||0)-dt*4);M.w=0;M.dir=M.face}
  if(M.state==='chase'&&see&&d<4){const want=Math.atan2(dx,dz);let df=want-M.face;df=Math.atan2(Math.sin(df),Math.cos(df));M.face+=df*Math.min(1,dt*8)}
- if(!P.hidden&&d<(solid(cellOf(P.x),cellOf(P.z))?2.15:1.05)&&los(M.x,M.z,P.x,P.z))return caught(false);
+ if(!M.hit&&!P.hidden&&d<(solid(cellOf(P.x),cellOf(P.z))?2.15:1.05)&&los(M.x,M.z,P.x,P.z))return caught(false);
  animMatron(dt,moving?M.v:0);
 }
 const pose={};
@@ -396,7 +471,7 @@ function animMatron(dt,spd){const t=performance.now()/1000;Object.assign(pose,{x
 
 /* ---------- end states ---------- */
 let caughtBy='';
-function caught(dragged){if(mode!=='play')return;talk('caught',true);setTimeout(()=>{if(!muted)cackle(1.6)},1300);mode='scare';dLook=dTake=null;dSalt?.removeFromParent();M.state='caught';P.hidden=null;if(lockIn)lockIn.visible=false;hides.forEach(h=>{if(h.mark)h.mark.visible=true;if(h.door)h.door.visible=true});$('hud').hidden=true;$('slats').className='';$('hideHint').style.opacity=0;scareT=0;sfx.scare();shake=1.2;caughtBy=dragged?'dragged':'';
+function caught(dragged){if(mode!=='play')return;talk('caught',true);setTimeout(()=>{if(!muted)cackle(1.6)},1300);mode='scare';dLook=null;soon.length=soon.fit=soon.card=soon.gate=0;M.hit=0;fly=null;tSalt.visible=false;dSalt?.removeFromParent();M.state='caught';P.hidden=null;if(lockIn)lockIn.visible=false;hides.forEach(h=>{if(h.mark)h.mark.visible=true;if(h.door)h.door.visible=true});$('hud').hidden=true;$('slats').className='';$('hideHint').style.opacity=0;scareT=0;sfx.scare();shake=1.2;caughtBy=dragged?'dragged':'';
  const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);if(dragged){camera.position.y=1.6}
  M.x=P.x+fx*0.62;M.z=P.z+fz*0.62;M.face=Math.atan2(-fx,-fz);P.pitch=0.12;P.torch=true;
  st.deaths=(st.deaths||0)+1;st.over=true;
@@ -406,7 +481,7 @@ function win(){mode='won';st.over=true;sfx.win();const t=st.t;let best=null;try{
 const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 function endPanel(kind,extra){mode='over';unlock();$('hud').hidden=true;$('scare').style.opacity=0;
  if(kind==='lose')openOverlay({eye:'Shift ended · '+fmtLong(st.t),title:extra?'She pulled you out':'Lights out',where:`${progress()} of ${TASKS} tasks done`,body:`<p>${extra?'She watched where you went, or she had checked that hiding spot one time too many.':'Sister Agnes tucks you in for good.'} Break her line of sight before you hide, and keep your smelling salts ready.</p>`,go:'Try again',onGo:()=>startGame(null)});
- else openOverlay({eye:'Ambulance bay · 05:58',title:'You made it out',where:'All 6 tasks done',body:`<p>The shutter rattles up into grey dawn. Behind you, somewhere in Ward 13, the cackling stops.</p><div class="stat">${fmt(st.t)}</div><p>${extra?'Best escape: '+fmt(extra):''}</p>`,go:'Play again',onGo:()=>startGame(null)})}
+ else openOverlay({eye:'Ambulance bay · 05:58',title:'You made it out',where:`All ${TASKS} tasks done`,body:`<p>The shutter rattles up into grey dawn. Behind you, somewhere in Ward 13, the cackling stops.</p><div class="stat">${fmt(st.t)}</div><p>${extra?'Best escape: '+fmt(extra):''}</p>`,go:'Play again',onGo:()=>startGame(null)})}
 
 /* ---------- overlay ---------- */
 let ovGo=null,ovX=null;
@@ -430,7 +505,7 @@ $('ovClose').onclick=()=>{$('overlay').hidden=true;ovX&&ovX()};
 $('ovMenu').onclick=()=>{$('overlay').hidden=true;toMenu()};
 function drawMap(){const c=$('mapCv'),x=c.getContext('2d'),s=20;x.clearRect(0,0,c.width,c.height);
  const here=roomName(cellOf(P.x),cellOf(P.z));
- grid.forEach((row,r)=>row.forEach((k,cc)=>{if(k==='#')return;x.fillStyle=k==='O'?(G.power?'#2b5a3d':'#5a2b2b'):k==='X'?'#1f9a55':roomName(cc,r)===here?'#2c5446':'#22332c';x.fillRect(cc*s,r*s,s,s);if(k==='L'||k==='B'){x.fillStyle='#3d9cff';x.fillRect(cc*s+6,r*s+6,s-12,s-12)}if(k==='G'){x.fillStyle=G.power?'#30ff60':'#ff3030';x.fillRect(cc*s+4,r*s+4,s-8,s-8)}}));
+ grid.forEach((row,r)=>row.forEach((k,cc)=>{if(k==='#')return;x.fillStyle=k==='O'?(st?.gate?'#2b5a3d':'#5a2b2b'):k==='X'?'#1f9a55':roomName(cc,r)===here?'#2c5446':'#22332c';x.fillRect(cc*s,r*s,s,s);if(k==='L'||k==='B'){x.fillStyle='#3d9cff';x.fillRect(cc*s+6,r*s+6,s-12,s-12)}if(k==='G'){x.fillStyle=G.power?'#30ff60':'#ff3030';x.fillRect(cc*s+4,r*s+4,s-8,s-8)}}));
  x.font='600 12px Archivo,sans-serif';x.fillStyle='#b9c6bb';[['Ward A',1,1],['Linen',7,1],['Ward B',15,1],['Office',23,1],['Changing',1,11],['Ward C',9,11],['Pharmacy',17,11],['Generator',25,11],['Exit →',27,18]].forEach(([t,c2,r2])=>x.fillText(t,c2*s+3,r2*s+12));
  if(route.length>1){x.strokeStyle='rgba(232,226,160,.7)';x.lineWidth=3;x.setLineDash([6,5]);x.beginPath();route.forEach(([c2,r2],i)=>x[i?'lineTo':'moveTo'](c2*s+s/2,r2*s+s/2));x.stroke();x.setLineDash([])}
  drawers.forEach((d,i)=>{if(st.searched.includes(i))return;x.fillStyle='#c9a6ff';x.fillRect(d.x/S*s-3,d.z/S*s-3,6,6)});
@@ -500,7 +575,7 @@ function look(dx,dy){P.yaw-=dx;P.pitch=Math.max(-1.3,Math.min(1.3,P.pitch-dy));i
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.shift=true;
  if(mode==='play'){
   if(k==='e'){prompt?.act()}
-  else if(k==='t'&&!P.hidden){P.torch=!P.torch;sfx.torch(P.torch);updHud()}
+  else if(k==='t'&&!P.hidden){P.torch=!P.torch;hands.act.click();sfx.torch(P.torch);updHud()}
   else if(k==='f')useSalts();
   else if(k==='tab'){e.preventDefault();openTasks()}
   else if(k==='p'||k==='escape')pause();
@@ -517,7 +592,7 @@ function moveStick(t){let x=(t.clientX-stick.cx)/55,y=(t.clientY-stick.cy)/55;co
 addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier===stick.id)moveStick(t);else if(lookT&&t.identifier===lookT.id&&mode==='play'){look((t.clientX-lookT.x)*0.006,(t.clientY-lookT.y)*0.006);lookT.x=t.clientX;lookT.y=t.clientY}}},{passive:false});
 addEventListener('touchend',e=>{for(const t of e.changedTouches){if(t.identifier===stick.id){stick.id=null;stick.x=stick.y=0;$('stick').firstElementChild.style.transform=''}if(lookT&&t.identifier===lookT.id)lookT=null}});
 cv.addEventListener('touchstart',e=>{const t=e.changedTouches[0];if(t.clientX>innerWidth*0.35)lookT={id:t.identifier,x:t.clientX,y:t.clientY}},{passive:true});
-$('tSalt').onclick=useSalts;$('tTorch').onclick=()=>{if(!P.hidden){P.torch=!P.torch;sfx.torch(P.torch);updHud()}};
+$('tSalt').onclick=useSalts;$('tTorch').onclick=()=>{if(!P.hidden){P.torch=!P.torch;hands.act.click();sfx.torch(P.torch);updHud()}};
 $('tUse').onclick=()=>prompt?.act();
 
 /* ---------- loop ---------- */
@@ -533,22 +608,24 @@ function collide(x,z,r=0.32,props=true){const c0=cellOf(x-r),c1=cellOf(x+r),r0=c
   return true}
  if(props)for(const d of deco){if(!d.r)continue;const b=decoBox(d);if(b){if(hitBox(x,z,rp,b)&&!hitBox(P.x,P.z,rp,b))return true;continue}
   const rr=d.r+r;if((d.x-x)**2+(d.z-z)**2<rr*rr&&(d.x-P.x)**2+(d.z-P.z)**2>=rr*rr)return true}return false}
-let last=0;const eye=new T.Vector3(),hv=new T.Vector3(),bobV=new T.Vector3();let runK=0;
+let last=0;const eye=new T.Vector3(),hv=new T.Vector3(),bobV=new T.Vector3();let runK=0,moving=false;
+/* how much of the beam comes back at you: a lot from a wall in front of your nose, little from the far end of a corridor */
+let glowK=.5;function beamGlow(dt){let d=0;const x=-Math.sin(P.yaw)*.25,z=-Math.cos(P.yaw)*.25;for(;d<9;d+=.25){const k=d*4;if(solid(cellOf(P.x+x*k),cellOf(P.z+z*k)))break}d=Math.min(d,1.5/Math.max(.05,-Math.tan(P.pitch-.12)));glowK+=(1/(1+d*.55)-glowK)*Math.min(1,dt*5);return .4+1.25*glowK}
 function frame(){requestAnimationFrame(frame);if(!built)return;const t=performance.now()/1000,raw=t-last;if(coarse&&raw<.0095)return;/* a 120 Hz phone runs at a steady 60: twice the pictures only makes it hot, and a hot phone slows down */if(mode==='paused'&&raw<.09)return;/* nothing moves behind the pause screen */const dt=Math.min(.05,raw);last=t;
  if(mode==='play'){
   st.t+=dt;
   // move
   let ix=0,iz=0;if(keys.w||keys.arrowup)iz-=1;if(keys.s||keys.arrowdown)iz+=1;if(keys.a)ix-=1;if(keys.d)ix+=1;if(keys.arrowleft)look(-dt*1.8,0);if(keys.arrowright)look(dt*1.8,0);
   if(stick.id!==null){ix+=stick.x;iz+=stick.y}
-  const mag=Math.min(1.25,Math.hypot(ix,iz));
+  const mag=Math.min(1.25,Math.hypot(ix,iz));moving=mag>.05&&!P.hidden;
   if(P.hidden){ix=iz=0}
   const sprint=(keys.shift||(stick.id!==null&&mag>1.05))&&P.stam>0.05&&iz<0.2&&mag>0.1;
   P.stam=Math.max(0,Math.min(1,P.stam+(sprint?-dt/3.6:dt/6)));
   if(mag>0.05){const sp=(sprint?4.6:2.7)*Math.min(1,mag),n=Math.max(1,Math.hypot(ix,iz)),fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
    const vx=(rx*ix-fx*iz)/n*sp*dt,vz=(rz*ix-fz*iz)/n*sp*dt;if(!collide(P.x+vx,P.z))P.x+=vx;if(!collide(P.x,P.z+vz))P.z+=vz;
-   P.bob+=dt*sp*2.2;P.stepT-=dt*sp;if(P.stepT<=0){P.stepT=sprint?1.75:1.5;sfx.step(sprint);if(sprint)noise(P.x,P.z,10)}}
+   P.bob+=dt*sp*2.2;P.stepT-=dt*sp;if(P.stepT<=0){P.stepT=sprint?1.75:1.5;sfx.step(sprint);if(sprint)hearRun()}}
   runK+=((sprint&&mag>.05?1:0)-runK)*Math.min(1,dt*5);
-  updateMatron(dt);
+  soonTick(dt);updateMatron(dt);
   prompt=findTarget();if(prompt&&drawers[prompt.drawer]?.want)prompt=null;drawerTick(dt);
   drawers.forEach(d=>{if(d.left>0&&(d.left-=dt)<=0)d.want=0;if(!d.node||d.o===d.want)return;const sp=d.want?2.4:3.2;d.o=d.want?Math.min(1,d.o+dt*sp):Math.max(0,d.o-dt*sp);const e=d.o*d.o*(3-2*d.o);d.node.position.z=d.base+e*d.dist;if(d.door)d.door.rotation.y=e*(d.swing||1.5)});
   {const tt=performance.now()/1000;drawers.forEach((d,i)=>{const sp=d.nudge;if(!sp)return;const q=Math.hypot(d.fx-P.x,d.fz-P.z);const on=mode==='play'&&!P.hidden&&!st.searched.includes(i)&&q<5.5&&!(prompt&&prompt.drawer===i);
@@ -558,7 +635,7 @@ const pe=$('prompt');if(prompt){put(pe,'text',(coarse?'':'E · ')+prompt.label);
   put($('stam').firstElementChild,'width',+(P.stam*100).toFixed(1)+'%');$('stam').classList.toggle('low',P.stam<0.25);
   put($('eye'),'opacity',M.sus>0.02||M.state==='chase'?1:0);put($('eye').firstElementChild,'width',+Math.min(100,M.sus*100).toFixed(1)+'%');
   updRoute();
-  {const r=saltReady();$('saltHint').classList.toggle('on',r);if(r)put($('saltHint'),'text',coarse?'Tap Salts now':'F · Crack the salts under her nose');const b=$('tSalt');b&&b.classList.toggle('ready',r)}
+  {const r=saltReady();$('saltHint').classList.toggle('on',r);if(r)put($('saltHint'),'text',coarse?'Tap Salts now':'F · Throw the salts');const b=$('tSalt');b&&b.classList.toggle('ready',r)}
   const mins=12+Math.floor(st.t/20);put($('time'),'text',`0${3+Math.floor(mins/60)}:${String(mins%60).padStart(2,'0')}`);
   if(st.t%2<dt)saveSnap();
  }
@@ -575,9 +652,9 @@ const pe=$('prompt');if(prompt){put(pe,'text',(coarse?'':'E · ')+prompt.label);
  shake=Math.max(0,shake-dt);
  // one steady level. Near walls, the floor and her face are eased inside the light itself (top of world.js), never by dimming the torch
  const beam=P.torch?16:0;
- V.torch.color.set(0xffe6c0);V.torch.angle=.56;V.torch.decay=mode==='scare'?.9:.86;V.aim(dt,mode==='scare'?4.6:beam,bobV);V.dust.material.uniforms.on.value=beam/16;
+ V.torch.color.set(0xffe6c0);V.torch.angle=.56;V.torch.decay=mode==='scare'?.9:.86;V.lampX=mode==='play'||mode==='paused'?-.2:.2;V.aim(dt,mode==='scare'?4.6:beam,bobV);V.dust.material.uniforms.on.value=beam/16;
  {hideK+=((P.hidden?1:0)-hideK)*Math.min(1,dt*(P.hidden?1.6:6));/* eyes get used to the dark in a hiding place */V.ren.toneMappingExposure=2.6*(1+hideK*.7);const k=(G.power?.55:1)*(1+hideK*2.4);V.U.uFill.value.set(.0062,.0075,.0084).multiplyScalar(k)}
- if(held){held.visible=mode==='play'&&!!st&&st.fuses>0&&!P.hidden;if(held.visible){held.position.set(-.235+Math.sin(P.bob*.5)*.008,-.215+Math.abs(Math.cos(P.bob*.5))*.009-heldK*.25,-.46);heldK+=(0-heldK)*Math.min(1,dt*6)}else heldK=1}
+ flyTick(mode==='paused'?0:dt);hands.update(mode==='paused'?0:dt,{play:(mode==='play'||mode==='paused')&&!!st&&!P.hidden,carry:!!st&&st.fuses>0,torch:P.torch,yaw:P.yaw,pitch:P.pitch,bob:P.bob,run:runK,moving,glow:beamGlow(dt)});
  meshes.genFuses.forEach((f,i)=>{const k=f.userData.in??1;if(k<1){f.userData.in=Math.min(1,k+dt*3.2);const e=1-(1-f.userData.in)**3;f.position.copy(f.userData.home).addScaledVector(f.userData.out,(1-e)*.22)}});
  let near=null,nd=1e9;
  items.forEach((it,i)=>{if(it.taken)return;const q=Math.hypot(it.x-P.x,it.z-P.z);it.halo.material.opacity=.21;it.halo.scale.setScalar(.56);if(q<nd){nd=q;near=it}
@@ -587,12 +664,12 @@ const pe=$('prompt');if(prompt){put(pe,'text',(coarse?'':'E · ')+prompt.label);
  {const w=dLook?'drawer':near&&nd<16?near:null;if(w!==itemOn){itemK=Math.max(0,itemK-dt*(dLook?8:3));if(!itemK)itemOn=w}else itemK=Math.min(1,itemK+dt*(dLook?8:2));
   if(itemOn==='drawer'){V.item.position.copy(leanP);V.item.position.y+=.22;V.item.color.set(0xffe2b8);V.item.intensity=.07*itemK}
   else if(itemOn){V.item.position.set(itemOn.x,itemOn.base+.45,itemOn.z+.2);V.item.color.set(itemOn.type==='key'?0x8fd0ff:0xffa930);V.item.intensity=.67*itemK*Math.max(0,Math.min(1,(16-Math.hypot(itemOn.x-P.x,itemOn.z-P.z))/4))}else V.item.intensity=0}
- if(meshes.gate){const gt=meshes.gate,w=G.power?1:0;if(gt.open!==w){const was=gt.open;gt.open+=Math.sign(w-gt.open)*Math.min(Math.abs(w-gt.open),dt*0.45);if(was===0&&w===1&&mode==='play')sfx.gate({x:W(25),z:W(6)})}const e=gt.open*gt.open*(3-2*gt.open);gt.doors.forEach(d=>d.pv.rotation.y=d.sgn*e*1.5)}
+ if(meshes.gate){const gt=meshes.gate,w=st?.gate?1:0;G.gate=!!w&&gt.open>.5;if(gt.open!==w){const was=gt.open;gt.open+=Math.sign(w-gt.open)*Math.min(Math.abs(w-gt.open),dt*0.45);if(was===0&&w===1&&mode==='play')sfx.gate({x:W(25),z:W(6)})}const e=gt.open*gt.open*(3-2*gt.open);gt.doors.forEach(d=>d.pv.rotation.y=d.sgn*e*1.5)}
  if(st&&st.open&&st.open<1&&mode==='play'){st.open=Math.min(1,st.open+dt/7);setShutter(st.open);if(st.open>=1){sfx.shutterEnd();say('It is open. Run!',2.5);routeKey='';updHud()}}
  if(st&&st.open>=1&&mode==='play'&&P.x>W(32)-0.45&&cellOf(P.z)===17)win();
  hides.forEach(h=>{if(h.door){h.open+=(h.want-h.open)*Math.min(1,dt*7);h.door.rotation.y=-h.open*1.75}});
  fxA=Math.max(0,fxA-dt*2.5);put($('fx'),'opacity',+fxA.toFixed(3));put($('slats'),'visibility',mode==='play'?'':'hidden');put($('hideHint'),'visibility',mode==='play'?'':'hidden');
- if(mode==='play'){const d=Math.hypot(M.x-P.x,M.z-P.z),v=Math.max(0,1-d/18);G.hbT=(G.hbT||0)-dt;
+ if(mode==='play'){const v=Math.max(0,1-HR.D/18);G.hbT=(G.hbT||0)-dt;
   if(v>0&&G.hbT<=0){G.hbT=1.15-v*0.8;sfx.heart(0.35+v*0.9);if(v>0.45&&coarse&&navigator.vibrate)try{navigator.vibrate([25,110,18])}catch(_){}}
 }
  // the dark red edge grows as she comes near and stays steady; it does not beat with the heart
@@ -609,17 +686,18 @@ const pe=$('prompt');if(prompt){put(pe,'text',(coarse?'':'E · ')+prompt.label);
  reveal.update(dt,inMenu);
  // audio
  {const d=Math.hypot(M.x-P.x,M.z-P.z);
-  if(A.ctx){eye.set(0,0,-1).applyQuaternion(camera.quaternion);S_.listener({x:camera.position.x,y:camera.position.y,z:camera.position.z,fx:eye.x,fy:eye.y,fz:eye.z},{x:M.x,z:M.z,state:M.state,wall:d<40&&!los(M.x,M.z,camera.position.x,camera.position.z)});
+  if(mode==='play')hearHer(dt);else{HR.D=d;HR.wall=false;HR.x=M.x;HR.z=M.z;HR.t=0}
+  if(A.ctx){eye.set(0,0,-1).applyQuaternion(camera.quaternion);S_.listener({x:camera.position.x,y:camera.position.y,z:camera.position.z,fx:eye.x,fy:eye.y,fz:eye.z},{x:M.x,z:M.z,state:M.state,wall:HR.wall,D:HR.D,px:HR.x,pz:HR.z,call:performance.now()/1000<TK.must});
    let nl=null;for(const l of V.lamps)if(l.g==='C'&&l.lv>.2){const q=Math.hypot(l.x-camera.position.x,l.z-camera.position.z);if(nl===null||q<nl)nl=q}
-   S_.update(dt,{mode,state:M.state,dist:d,sus:M.sus,power:G.power,stam:P.stam,sprint:runK>.5,hidden:!!P.hidden,room:roomName(cellOf(P.x),cellOf(P.z)),near:{generator:Math.hypot(GEN.x-P.x,GEN.z-P.z),lamps:nl}});
+   S_.update(dt,{mode,state:M.state,dist:HR.D,sus:M.sus,power:G.power,stam:P.stam,sprint:runK>.5,hidden:!!P.hidden,room:roomName(cellOf(P.x),cellOf(P.z)),near:{generator:Math.hypot(GEN.x-P.x,GEN.z-P.z),lamps:nl}});
    // her cackle drifts through the wards: closer means more often
-   if(mode==='play'){lt-=dt;if(lt<=0&&M.state!=='caught'&&M.state!=='stun'&&!(M.grace>14)){if(d<30&&!busy()&&!muted)cackle(M.state==='chase'?1.4:1.1);lt=M.state==='chase'?rnd(5,8):6+d*.35+rnd(0,6)}}}}
+   if(mode==='play'){lt-=dt;if(lt<=0&&M.state!=='caught'&&M.state!=='stun'&&!(M.grace>14)){if(HR.D<24&&!busy()&&!muted)cackle(M.state==='chase'?1.4:1.1);lt=M.state==='chase'?rnd(5,8):6+d*.35+rnd(0,6)}}}}
  V.hurt.value+=((mode==='scare'?.12:0)-V.hurt.value)*Math.min(1,dt*4);
  V.tick(t);V.render();if(mode==='play'||inMenu)V.auto(raw);
 }
 
 /* ---------- save across reloads ---------- */
-function snap(){if(!st||st.phase>=5||mode==='scare'||mode==='won')return{};return{save:{v:2,phase:st.phase,fuses:st.fuses,fitted:st.fitted,taken:st.taken.slice(),key:st.key,power:st.power,salts:st.salts,stash:st.stash,searched:st.searched.slice(),guide:st.guide,found:st.found,t:st.t,spots:st.spots,sv:st.sv,px:P.hidden?W(P.hidden.ex):P.x,pz:P.hidden?W(P.hidden.er):P.z,yaw:P.yaw}}}
+function snap(){if(!st||st.phase>=5||mode==='scare'||mode==='won')return{};return{save:{v:2,phase:st.phase,fuses:st.fuses,fitted:st.fitted,taken:st.taken.slice(),key:st.key,power:st.power,gate:st.gate,salts:st.salts,stash:st.stash,searched:st.searched.slice(),guide:st.guide,found:st.found,t:st.t,spots:st.spots,sv:st.sv,px:P.hidden?W(P.hidden.ex):P.x,pz:P.hidden?W(P.hidden.er):P.z,yaw:P.yaw}}}
 function saveSnap(){}
 /* phones: a phone may close the page or take its graphics away when it runs short. The shift is written down every few seconds, and the page comes back with Continue */
 if(coarse){const keep=()=>{try{if(mode==='over'||mode==='won'||st?.over)sessionStorage.removeItem('nr-keep');else if(st&&(mode==='play'||mode==='paused')){const s=snap().save;if(s)sessionStorage.setItem('nr-keep',JSON.stringify(s))}}catch(e){}};
@@ -627,7 +705,7 @@ if(coarse){const keep=()=>{try{if(mode==='over'||mode==='won'||st?.over)sessionS
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();keep();let n=1;try{n=+(sessionStorage.getItem('nr-lost')||0)+1;sessionStorage.setItem('nr-lost',n)}catch(e){}if(mode==='play')pause();
   if(n>4){$('blurb').hidden=false;$('blurb').textContent='This phone ran out of graphics memory. Close other tabs or apps, then reload the page.';return}
   setTimeout(()=>(window.NR_INNER?window.top:window).location.reload(),500)})}
-window.claude?.hot?.snapshot?.(snap);window.__nr={P,M,A,G,items,hides,drawers,deco,meshes,get scene(){return scene},get V(){return V},get S(){return S_},get agnes(){return agnes},get reveal(){return reveal},applyPower:a=>applyPower(a),tasks,take,fitFuses,findTarget,caught,startGame,goTo,los,collide,bfs,solid,noise,hide,unhide,useSalts,saltReady,exitTry,search,progress,W,cellOf,get prompt(){return prompt},get st(){return st},get mode(){return mode}};
+window.claude?.hot?.snapshot?.(snap);window.__nr={get hands(){return hands},P,M,A,G,items,hides,drawers,deco,meshes,get scene(){return scene},get V(){return V},get S(){return S_},get agnes(){return agnes},get reveal(){return reveal},pushGate,pickSpots,placeItems,HR,roomName,applyPower:a=>applyPower(a),tasks,take,fitFuses,findTarget,caught,startGame,goTo,los,collide,bfs,solid,noise,hide,unhide,useSalts,saltReady,exitTry,search,progress,W,cellOf,get prompt(){return prompt},get st(){return st},get mode(){return mode}};
 function boot(data){try{const c=sessionStorage.getItem('nr-carry');if(c){sessionStorage.removeItem('nr-carry');data={save:JSON.parse(c)}}else if(coarse){const k=sessionStorage.getItem('nr-keep');if(k)data={save:JSON.parse(k)}}}catch(e){}saved=data?.save&&data.save.phase>0&&data.save.phase<5?data.save:null;menuButtons();
  showBest();const pb=$('play'),html=pb.innerHTML;pb.disabled=true;const cb=$('cont');cb.disabled=true;
  const NL=window.NR_LOAD,show=()=>cv.classList.add('ready');NL?.step(0);

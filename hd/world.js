@@ -14,7 +14,15 @@ const HD='assets/hd/',SH=['floor','tile','paint','ceil','raw','trim'];
    #ifdef NR_HER
     nn=min(nn,.16+.84*clamp((lightDistance-.9)/5.5,0.,1.));
    #endif
+   #ifdef NR_HAND
+    nn=0.;/* the hand is behind the lamp it holds: it only gets what comes back from the room */
+   #endif
    light.color*=nn;}`);
+ // the player's own hands (hd/hands.js) are not lit by the soft spill at the camera: it would light them flat
+ sw('lights_pars_begin','light.color *= getDistanceAttenuation( lightDistance, pointLight.distance, pointLight.decay );',`light.color *= getDistanceAttenuation( lightDistance, pointLight.distance, pointLight.decay );
+   #ifdef NR_HAND
+    if(pointLight.distance==5.)light.color*=.1;
+   #endif`);
  for(const k of['color_pars_vertex','color_pars_fragment','normal_pars_vertex','normal_pars_fragment'])SC[k]=SC[k].replaceAll('varying vec','centroid varying vec');
  const a=SC.shadowmap_pars_fragment,i=a.indexOf('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;'),j=a.indexOf(') * 0.2;',i);
  if(i<0||j<0)console.warn('shader patch missed shadows');else SC.shadowmap_pars_fragment=a.slice(0,i)+'shadow=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)shadow+=texture(shadowMap,vec3(shadowCoord.xy+vec2(float(x),float(y))*radius,shadowCoord.z))*(x==0?2.:1.)*(y==0?2.:1.);shadow/=16.;'+a.slice(j+8)}
@@ -225,7 +233,7 @@ export async function makeWorld({cv,coarse,S,C,R,ch,roomName,cellOf,progress}){
  const td=new T.Vector3(0,0,-1),tw=new T.Vector3(),off=new T.Vector3();
  /* the beam trails a turn a little, as a hand would, and is otherwise still: it takes no part in the walking bob or head roll */
  const aq=new T.Quaternion(),ae=new T.Euler(0,0,0,'YXZ');
- V.aim=(dt,on,bob)=>{aq.setFromEuler(ae.set(cam.rotation.x,cam.rotation.y,0));tw.set(0,0,-1).applyQuaternion(aq);td.lerp(tw,1-Math.exp(-dt*22)).normalize();torch.position.copy(cam.position);if(bob)torch.position.sub(bob);V.spill.position.copy(torch.position).addScaledVector(td,.2);off.set(.20,-.20,.05).applyQuaternion(aq);torch.position.add(off);torch.target.position.copy(torch.position).addScaledVector(td,6);torch.target.updateMatrixWorld();torch.intensity=on;V.spill.intensity=on*.018};
+ V.aim=(dt,on,bob)=>{aq.setFromEuler(ae.set(cam.rotation.x,cam.rotation.y,0));tw.set(0,0,-1).applyQuaternion(aq);td.lerp(tw,1-Math.exp(-dt*22)).normalize();torch.position.copy(cam.position);if(bob)torch.position.sub(bob);V.spill.position.copy(torch.position).addScaledVector(td,.2);off.set(V.lampX??.20,-.20,.05).applyQuaternion(aq);torch.position.add(off);torch.target.position.copy(torch.position).addScaledVector(td,6);torch.target.updateMatrixWorld();torch.intensity=on;V.spill.intensity=on*.018};
  const n=1,dp=new Float32Array(n*3);for(let i=0;i<n*3;i++)dp[i]=Math.random()*6;const dg=new T.BufferGeometry();dg.setAttribute('position',new T.BufferAttribute(dp,3));
  const dust=V.dust=new T.Points(dg,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{t:U.uTime,o:{value:cam.position},tp:{value:torch.position},td:{value:td},on:{value:1},px:{value:1},k:{value:1}},vertexShader:`uniform float t,on,px;uniform vec3 o,tp,td;varying float a;void main(){vec3 p=position+vec3(sin(t*.11+position.y*4.)*.4,-t*.035,cos(t*.09+position.x*3.)*.4);p=o+mod(p-o,6.)-3.;vec3 d=p-tp;float r=length(d);float c=smoothstep(.87,.97,dot(d/r,td))*on*2.2/(1.+r*r*.6);a=c*smoothstep(.6,1.3,r);vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=px*clamp((.5+fract(position.x*7.))*1.5/max(.4,-v.z),.55,1.3);}`,fragmentShader:'varying float a;uniform float k;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(1.,.86,.66)*a*k*smoothstep(.5,.1,r),1.);}'}));dust.frustumCulled=false;dust.visible=false;
 
